@@ -34,6 +34,7 @@ If the project carries them — `docs/goals.md`, `docs/conventions.md`, or `.flo
 - Make invalid states unrepresentable where the language allows.
 - Handle errors where there's context to act. Never swallow them.
 - Extra care: concurrency, time, money, identity, untrusted input.
+- A repair, migration or cleanup step probes state before acting and no-ops when healthy — never run the expensive or risky operation as the way to learn whether it is needed.
 
 ## Honesty
 - Never fabricate APIs, signatures, or file contents. Read, or say you didn't.
