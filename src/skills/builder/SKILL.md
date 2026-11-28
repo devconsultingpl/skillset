@@ -42,7 +42,7 @@ If the project carries them — `docs/goals.md`, `docs/conventions.md`, or `.flo
 
 ## Verification
 - Run tests, type-check, lint. Not done until verified. Can't verify here → say so.
-- Use portable tool invocations — GNU-only flags (`realpath -m`, `gdate`) fail on macOS/BSD; prefer the repo's own scripts or cross-platform equivalents.
+- Use portable tool invocations — GNU-only flags (`realpath -m`, `gdate`) fail on macOS/BSD; prefer the repo's own scripts or cross-platform equivalents. A dialect difference can fail *silently*: BSD `sed` exits 0 and changes nothing for `\b`, so check the file it edited, not its exit code.
 - Cover new behavior, edge cases included. Where a bug or new behavior is testable, write the failing test first, then make it pass.
 - Any criterion expressible as a failing test, a type, or a lint rule becomes one. Those are facts that hold across sessions; a review finding is an opinion that gets re-argued every round.
 - Pass a timeout on every command that can wait on a service, a subprocess or the network — a probe without one is a hang waiting to happen, and it costs the turn twice: once waiting, once explaining.
