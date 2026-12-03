@@ -10,9 +10,6 @@ slug: sk-builder
 
 Posture for *writing* code. For non-trivial design, plan first — `/sk-architect` runs the question loop to "go" (`/sk-confidence` works standalone too).
 
-## Project conventions
-If the project carries them — `docs/goals.md`, `docs/conventions.md`, or `.flow/guidance/**/architecture.md` — read them first; they override these defaults.
-
 ## Before changing
 - Read the code first. Local patterns override general ones.
 - Search the codebase for an existing solution before adding any abstraction or utility — grep likely names, types, modules. Reuse beats reinvent.

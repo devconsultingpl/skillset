@@ -70,6 +70,7 @@ skillset init convention
 - **`create-handoff`** — compacts the current session — task, decisions, in-flight changes, open questions — into one file under `.flow/artifacts/handoffs/` so a fresh session can pick up where this one stopped. Hidden from model selection — invoke it by name (`/skill:create-handoff [description]` in pi).
 - **`resume-handoff`** — the other half of the pair: reads a handoff, verifies the repo, branch and working state against it, presents the reconciled picture, turns the action items into a task list and continues. With no path it lists the recent handoffs first. Hidden from model selection — invoke it by name (`/skill:resume-handoff [path]` in pi).
 - **`skillset-status`** — shows which **slash-installed** skills are currently active (toggled on) in this session. `/sk-status`. Installing it also wires per-agent tracking so `/<skill>` and `/<skill> off` flip a skill on and off (see **Active-skill status** below). Slash-only.
+- **`queue-triage`** — settles the suggestion queue: reads every `skillset suggest` entry, rules it adopt / covered / not-ours, lands the adopted clauses in this repository's `src/`, and drops only those — with the queue backed up first. An entry naming another repository's skill becomes a `feedback.md` there, never a deletion. `/sk-queue-triage`. Slash-only.
 
 ## The review loop
 

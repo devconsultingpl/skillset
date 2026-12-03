@@ -392,6 +392,16 @@
         "mode": "always"
       }
     ],
+    "queue-triage": [
+      {
+        "agent": "claude-code",
+        "mode": "slash"
+      },
+      {
+        "agent": "pi",
+        "mode": "slash"
+      }
+    ],
     "ponytail": [
       {
         "agent": "claude-code",

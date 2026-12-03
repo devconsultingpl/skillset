@@ -57,7 +57,9 @@ skill's name.
    Omitting `--mode` takes the mode from the declaration; a skill declaring two modes for the same
    agent asks for the flag instead of guessing.
 5. Verify against installed files with exact substrings from the rendered bundle — case and
-   backticks matter; a paraphrase grep gives a false negative.
+   backticks matter; a paraphrase grep gives a false negative. Take the substring out of `grep -o` on
+   `dist/` rather than retyping it, and assert with `grep -q`: `grep -c` exits 1 on zero matches, so a
+   `|| echo` fallback reports a missing file that is only a missing match.
 
 Installed content is an output. Never hand-edit `~/.pi/agent/**`, `~/.claude/**`,
 `~/.config/opencode/**`, a project-local equivalent, or a settings file: change the source and run
@@ -74,7 +76,7 @@ One path per (mode, scope), resolved by each bridge in `src/bridges/<harness>/pa
 |---|---|---|---|---|
 | `slash` | `~/.pi/agent/prompts/<slug>.md` | `~/.claude/commands/<slug>.md` | `~/.config/opencode/commands/<slug>.md` | `~/.skillset/copilot/prompts/<slug>.prompt.md` |
 | `auto` | `~/.pi/agent/skills/<name>/SKILL.md` | `~/.claude/skills/<name>/SKILL.md` | `~/.config/opencode/skills/<name>/SKILL.md` | — (degrades to `always`) |
-| `always` | `~/.pi/agent/APPEND_SYSTEM.md` | `~/.claude/settings.json` | `~/.config/opencode/AGENTS.md` | `~/.skillset/copilot/copilot-instructions.md` |
+| `always` | `~/.pi/agent/APPEND_SYSTEM.md` | `~/.claude/settings.json` + `~/.claude/skills/<name>/SKILL.md` | `~/.config/opencode/AGENTS.md` | `~/.skillset/copilot/copilot-instructions.md` |
 | `context` | `~/.pi/agent/AGENTS.md` | — | — | — |
 | agent | `~/.pi/agent/agents/<name>.md` | `~/.claude/agents/<name>.md` | — | — |
 
