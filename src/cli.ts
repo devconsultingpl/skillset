@@ -10,7 +10,7 @@ import { resetCmd } from "./commands/reset.js";
 import { scanPromptCmd } from "./commands/scan-prompt.js";
 import { setMode } from "./commands/set-mode.js";
 import { statusCmd } from "./commands/status.js";
-import { suggest } from "./commands/suggest.js";
+import { dropFromQueue, listQueue, suggest } from "./commands/suggest.js";
 import { sync } from "./commands/sync.js";
 import { trackCmd } from "./commands/track.js";
 import { uninstall } from "./commands/uninstall.js";
@@ -67,8 +67,13 @@ program
   )
   .option("--dry-run", "report the classification and change nothing")
   .option("--prune", "also remove recorded installs the declarations no longer mention")
+  .option("--no-diff", "omit each repair's prior-content diff; the summary still counts them")
   .action(async (opts) => {
-    const code = await sync({ dryRun: Boolean(opts.dryRun), prune: Boolean(opts.prune) });
+    const code = await sync({
+      dryRun: Boolean(opts.dryRun),
+      prune: Boolean(opts.prune),
+      diff: opts.diff !== false,
+    });
     process.exitCode = code;
   });
 
@@ -192,10 +197,24 @@ program
 
 program
   .command("suggest")
-  .description("Record a suggestion for the repository that owns installed content.")
-  .argument("<message...>", "what should change, and why")
-  .action(async (message: string[]) => {
-    if ((await suggest(message.join(" "))) > 0) process.exitCode = 1;
+  .description(
+    "Record a suggestion for the repository that owns installed content, or read and prune the queue.",
+  )
+  .argument("[message...]", "what should change, and why")
+  .option("--list", "print the queue, numbered, one entry per line")
+  .option("--json", "with --list: emit the entries as a JSON array")
+  .option(
+    "--drop <indices>",
+    "remove 1-based entry numbers (comma-separated); the queue is backed up first",
+  )
+  .action(async (message: string[], opts) => {
+    const args = message ?? [];
+    const code = opts.drop
+      ? await dropFromQueue(opts.drop)
+      : opts.list
+        ? await listQueue({ json: Boolean(opts.json) })
+        : await suggest(args.join(" "));
+    if (code > 0) process.exitCode = code;
   });
 
 program.parseAsync(process.argv).catch((err) => {

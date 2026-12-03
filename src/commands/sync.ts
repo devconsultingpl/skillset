@@ -32,6 +32,8 @@ export interface SyncOptions {
   dryRun?: boolean;
   /** Remove recorded installs that the declarations no longer mention. */
   prune?: boolean;
+  /** Print each repair's prior content beside its status line; `false` keeps the counts only. */
+  diff?: boolean;
   projectRoot?: string;
 }
 
@@ -172,6 +174,11 @@ export async function sync(opts: SyncOptions = {}): Promise<number> {
   const counts = new Map<InstallStatus, number>();
   let foreign = 0;
   let changed = 0;
+  // A bulk wording change drifts every artifact at once, and each block is up to
+  // `maxLines` long — the aggregate is what floods, not one repair.
+  const showDiff = opts.diff !== false;
+  const prior = (current: string, next: string): string =>
+    showDiff ? reportPriorContent(current, next) : "";
 
   for (const item of classified) {
     counts.set(item.status, (counts.get(item.status) ?? 0) + 1);
@@ -195,7 +202,7 @@ export async function sync(opts: SyncOptions = {}): Promise<number> {
         pc.dim(opts.dryRun ? inDryRun[sibling.status] : ACTION[sibling.status]),
       );
       if (sibling.currentBytes != null && sibling.nextBytes !== undefined) {
-        const report = reportPriorContent(sibling.currentBytes, sibling.nextBytes);
+        const report = prior(sibling.currentBytes, sibling.nextBytes);
         if (report) console.log(report);
       }
     }
@@ -211,7 +218,7 @@ export async function sync(opts: SyncOptions = {}): Promise<number> {
         pc.dim(opts.dryRun ? inDryRun[asset.status] : ACTION[asset.status]),
       );
       if (asset.currentBytes != null && asset.nextBytes !== undefined) {
-        const report = reportPriorContent(asset.currentBytes, asset.nextBytes);
+        const report = prior(asset.currentBytes, asset.nextBytes);
         if (report) console.log(report);
       }
     }
@@ -220,13 +227,13 @@ export async function sync(opts: SyncOptions = {}): Promise<number> {
       foreign += 1;
       // Report what is being protected: the prior content is the only record of it.
       if (item.currentBytes != null && item.nextBytes !== undefined) {
-        const report = reportPriorContent(item.currentBytes, item.nextBytes);
+        const report = prior(item.currentBytes, item.nextBytes);
         if (report) console.log(report);
       }
       continue;
     }
     if (item.status === "drifted" && item.currentBytes != null && item.nextBytes !== undefined) {
-      const report = reportPriorContent(item.currentBytes, item.nextBytes);
+      const report = prior(item.currentBytes, item.nextBytes);
       if (report) console.log(report);
     }
     if (opts.dryRun || item.status === "in-sync") {
@@ -301,6 +308,7 @@ export async function sync(opts: SyncOptions = {}): Promise<number> {
     opts.dryRun ? pc.bold("checked") : pc.bold("reconciled"),
     pc.dim(summary.join(" · ")),
     changed > 0 ? pc.dim(`· ${changed} written`) : "",
+    showDiff ? "" : pc.dim("· prior-content diffs suppressed (--no-diff)"),
   );
   if (foreign > 0) {
     console.error(
