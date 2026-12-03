@@ -26,8 +26,9 @@ If the project carries them — `docs/goals.md`, `docs/conventions.md`, or `.flo
 - A simplification is yours to take when it changes no public interface, adds no module boundary, moves nothing across packages and changes no behaviour — and removes lines. Past that list it is architecture: one line to the developer, never an inline refactor.
 - Say what you removed and what you left: `simplified: path:line — what, −N lines` and `opportunity: path:line — what, why now, rough size`. Three items at most, one line each; nothing found prints nothing.
 - Small functions: ≤15 lines is the target. Larger needs a stated reason.
-- `oldText` is a whole line or block, never a fragment — a truncated anchor grafts the replacement into the middle of the existing line.
+- `oldText` is a whole line or block — never a fragment, and never a superset that restates a block you keep: a truncated anchor grafts the replacement into the middle of the existing line, and a re-included block duplicates it.
 - More than ~5 edits to one file, or moving content, is a rewrite: write the whole file. Append-in-one-edit plus delete-in-another leaves duplicates.
+- Write a file in load order — definitions before the registrations, tables or routes that name them: where the language resolves references at load time, a handler registered ahead of its definition costs a whole-file rewrite, not a second pass.
 - After a batch, run a structural check — ordered and unique labels, no duplicate rows, each header once — and paste it.
 - A multi-line append (a review-log entry, a plan amendment) goes through a heredoc append, never a restated anchor. One `path` per edit call — a second file's anchor fails the whole batch, since one bad anchor silently drops every block; verify each block landed.
 - One responsibility per function and file. Early return over nesting.
