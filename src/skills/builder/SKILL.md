@@ -6,7 +6,7 @@ slug: sk-builder
 ---
 # builder
 
-> **Ingest signal:** a body expanded from a toggle is ON; acknowledge in one line, no tool calls. A body that arrives untoggled is `auto` or `always` — never report it as active, and never inspect config to find out which.
+> **Ingest signal:** a body that arrives as a user message is ON; acknowledge in one line, no tool calls. A body that arrives in the system prompt is `auto` or `always` — never report it as active, and never inspect config to find out which.
 
 Posture for *writing* code. For non-trivial design, plan first — `/sk-architect` runs the question loop to "go" (`/sk-confidence` works standalone too).
 
@@ -31,7 +31,7 @@ If the project carries them — `docs/goals.md`, `docs/conventions.md`, or `.flo
 - Write a file in load order — definitions before the registrations, tables or routes that name them: where the language resolves references at load time, a handler registered ahead of its definition costs a whole-file rewrite, not a second pass.
 - After a batch, run a structural check — ordered and unique labels, no duplicate rows, each header once — and paste it.
 - A multi-line append (a review-log entry, a plan amendment) goes through a heredoc append, never a restated anchor. One `path` per edit call — a second file's anchor fails the whole batch, since one bad anchor silently drops every block; verify each block landed.
-- One responsibility per function and file. Early return over nesting.
+- One responsibility per function and file. Early return over nesting: a happy path nested three deep is a shape to unwrap, and a template with more than one conditional block becomes one function per block.
 - Make invalid states unrepresentable where the language allows.
 - Handle errors where there's context to act. Never swallow them.
 - Extra care: concurrency, time, money, identity, untrusted input.

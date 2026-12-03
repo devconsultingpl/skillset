@@ -37,7 +37,7 @@ Never re-issue a denied command, and never re-issue the same intent through a di
 
 ## Delete only what you created
 
-Remove by exact path, and only paths this session created. Never a glob — `rm -f <dir>/*` takes a file you did not create with it, and an untracked one is gone for good — and never `-rf`.
+Remove by exact path, and only paths this session created. Never a glob — `rm -f <dir>/*` takes a file you did not create with it, and an untracked one is gone for good — and never `-rf`. A directory this session created is one such exact path: the one `mktemp -d` printed and you echoed before removing.
 
 Scratch files go in the repository's gitignored scratch directory (`tmp/`, `.pi/tmp/`); the one path kept outside it is the `0600` secret file, whose own rule keeps it out of the repo.
 
