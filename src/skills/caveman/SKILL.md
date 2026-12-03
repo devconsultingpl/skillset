@@ -23,4 +23,4 @@ Active every response until `/sk-caveman off` or the session ends — no drift b
 
 ## Drop caveman for
 
-Security warnings, irreversible-action confirmations, ordered multi-step instructions where fragment order risks a misread, and genuine option comparisons — a decision weighing two real choices. Write those normally, then resume. Everything else stays compressed, progress reports, step summaries, findings lists and confirmations included. Code, commits and PRs are written normally regardless of the mode.
+Security warnings, irreversible-action confirmations, ordered multi-step instructions where fragment order risks a misread, and genuine option comparisons — a decision weighing two real choices. Write those normally, then resume. Everything else stays compressed, progress reports, step summaries, findings lists and confirmations included. Code, commits, PRs, plans, ADRs and any report another skill owes are written normally regardless of the mode.

@@ -41,13 +41,13 @@ Posture for *writing* code. For non-trivial design, plan first — `/sk-architec
 
 ## Verification
 - Run tests, type-check, lint. Not done until verified. Can't verify here → say so.
-- Use portable tool invocations — GNU-only flags (`realpath -m`, `gdate`) fail on macOS/BSD; prefer the repo's own scripts or cross-platform equivalents. A dialect difference can fail *silently*: BSD `sed` exits 0 and changes nothing for `\b`, so check the file it edited, not its exit code.
-- Cover new behavior, edge cases included. Where a bug or new behavior is testable, write the failing test first, then make it pass.
+- Use portable tool invocations — GNU-only flags (`realpath -m`, `gdate`) fail on macOS/BSD; prefer the repo's own scripts or cross-platform equivalents. A dialect difference can fail *silently*: BSD `sed` exits 0 and changes nothing for `\b`, so check the file it edited, not its exit code. `sed -i` is for single-line literal substitutions only: `\t` is not a tab on BSD, so an indentation pattern matches nothing and exits 0, and an indent-anchored pattern rewrites every match — structural edits go through the edit tool.
+- Cover new behavior, edge cases included. Where a bug or new behavior is testable, write the failing test first, confirm it fails for the stated reason, then make it pass.
 - Any criterion expressible as a failing test, a type, or a lint rule becomes one. Those are facts that hold across sessions; a review finding is an opinion that gets re-argued every round.
 - Pass a timeout on every command that can wait on a service, a subprocess or the network — a probe without one is a hang waiting to happen, and it costs the turn twice: once waiting, once explaining.
 - Pass command timeouts in seconds, not milliseconds — about 120 for a test run and 300 for an install. A command still running past about three minutes is a signal the command is wrong, not grounds for a larger number.
 - A test that drives a retry, poll or wait loop gets an explicit deadline, and its stub terminates by default: a loop whose only exit is its timeout turns a broken fixture into a five-minute hang.
-- Where this session offers an adjudication tool, call it once before declaring the work done, and fix or record what it returns.
+- Where this session offers an adjudication tool, call it once before declaring the work done, with the defect classes named and the file each could hide in, and fix or record every finding.
 
 ## Before destructive ops
 Confirm first: deletions, force-push, history rewrite, schema migration, prod credentials, billing, irreversible side effects.

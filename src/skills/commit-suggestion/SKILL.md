@@ -8,9 +8,6 @@ slug: sk-commit-suggest
 
 Suggest a commit message for the current changes as a ready-to-paste command. Read-only: only inspects the repo (`git status` / `git diff HEAD` / `log` / `diff --staged`) — never runs `git commit`, never pushes.
 
-## Project conventions
-If the project carries them — `docs/goals.md`, `docs/conventions.md`, or `.flow/guidance/**/architecture.md` — read them first; they override these defaults.
-
 ## Optional subject
 If the invocation carried a subject, make it the message's focus. No subject → derive it from the diff.
 
@@ -21,7 +18,7 @@ If the invocation carried a subject, make it the message's focus. No subject →
 ## Emit both forms
 Always give two ready-to-paste commands, one-liner first — and **the one-liner is the answer** unless the change genuinely can't be explained in one line (a migration with an ordering constraint, a non-obvious *why* a reader will need, a breaking change). Say which you'd use, and lead with the one-liner.
 
-1. **One-liner** — `git commit -m "subject"`. Captures the *why* in one imperative line.
+1. **One-liner** — `git commit -m "subject"`; when the tree carries untracked paths or a rename, `git add <paths> && git commit -m "subject"` instead — never `-am`, which silently skips untracked paths. Captures the *why* in one imperative line.
 2. **Multi-line** (heredoc, body scales to the change — may be just the subject for a small diff):
    ```bash
    git commit -m "$(cat <<'EOF'
