@@ -27,9 +27,6 @@ Whole-codebase anti-bloat survey: where has the project accreted dead code, dupl
 
 **Advisory by construction.** This body is whole-codebase, not a diff lens; when a caller dispatches it over a change it reports findings a human reads and its `blockers_count` stays `0`. Bloat never fails a run — `declutter` has no diff scope to judge, and a change whose only findings are efficiency findings still ships.
 
-## Project conventions
-If the project carries them — `docs/goals.md`, `docs/conventions.md`, or `.flow/guidance/**/architecture.md` — read them first; they override these defaults.
-
 ## What counts as bloat
 - **Dead code** — unreachable branches, unused exports/functions/files, commented-out blocks, obsolete flags.
 - **Duplication** — the same logic copied across call sites, near-identical functions, boilerplate a present library or existing helper already covers.

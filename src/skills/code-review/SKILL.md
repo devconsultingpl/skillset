@@ -36,9 +36,6 @@ Two invariants hold through every step:
 
 **The run, in order:** scope → orientation passes → lens passes → coverage passes → reconcile → verify → write the document → follow-ups.
 
-## Project conventions
-If the project carries them — `docs/goals.md`, `docs/conventions.md`, or `.flow/guidance/**/architecture.md` — read them first; they override these defaults.
-
 ## Dispatch contract — who does the work
 
 The analysis runs in specialist passes, not in this session:
