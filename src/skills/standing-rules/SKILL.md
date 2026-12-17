@@ -41,6 +41,8 @@ Remove by exact path, and only paths this session created. Never a glob — `rm 
 
 Scratch files go in the repository's gitignored scratch directory (`tmp/`, `.pi/tmp/`); the one path kept outside it is the `0600` secret file, whose own rule keeps it out of the repo.
 
+Never append a cleanup to a command whose output you need — `measure && rm -rf …` loses the measurement with the refusal, and the turn costs the denial plus a re-run. Run the read first, on its own; the destructive step second, once you have what it printed.
+
 ## Leave it smaller
 
 Read for deletion while you read for the task. Code your change makes unreachable goes with it, and so does code you can prove is dead: callers, dynamic references, config, exports, and the language's cross-reference pass wherever a name can be reached without being written. Unprovable means not dead — report it. A simplification that removes lines and changes no public interface is worth taking. An architectural opportunity is one line to the developer; three is the cap, and finding none prints nothing.

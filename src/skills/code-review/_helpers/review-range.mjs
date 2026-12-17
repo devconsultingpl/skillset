@@ -10,13 +10,17 @@
 // location, as pi's loader documents.
 //
 // Accepted <scope-spec> values:
-//   auto                — empty-scope-default: feature branch vs default branch, first-parent
+//   auto                — empty-scope-default: feature branch vs default branch, first-parent;
+//                         falls back to the working tree (untracked included) when that
+//                         range is empty and the tree is dirty
 //   commit              — review the most recent commit (working-tree-style, HEAD)
 //   staged              — files staged for commit (git diff --cached)
 //   working             — files with unstaged changes only (git diff)
 //   modified            — every tracked file differing from HEAD (git diff HEAD; staged + unstaged, no untracked)
-//   --folder <path>     — review all tracked files in <path> as complete entities (no git history)
-//   --file <paths>      — review one or more specific tracked files as complete entities
+//   --folder <path>     — review every file in <path> as a complete entity (no git history);
+//                         untracked files are included and listed under ---untracked-files---
+//   --file <paths>      — review one or more specific files as complete entities; an untracked
+//                         path resolves as a new file instead of being rejected
 //                         (comma-separate multiple paths; literal commas in paths are not supported)
 //   folder:<path>       — legacy alias for --folder <path>
 //   file:<paths>        — legacy alias for --file <paths>
@@ -35,11 +39,15 @@
 //   tip:            <hash>|(n/a)
 //   range:          <base>..<tip>|(n/a)
 //   fp_flag:        --first-parent|(empty)
+//   fallback:       working-tree      (only when auto fell back)
 //   patch_path:     <worktree-safe path for the diff tempfile>
 //   null_tree:      <empty tree hash>   (only when strategy=tree)
 //   note:           <reason>          (only when strategy=unrecognised)
 //   ---changed-files---
 //   <deduplicated file list, capped at 2000 entries OR 40 KB whichever first>
+//   ---untracked-files---
+//   <the subset of that list which no index entry covers — each needs a synthetic
+//    patch, because a <null_tree> diff of the index cannot carry it>   (block omitted when empty)
 //
 // ChangedFiles cap: 2000 lines OR 40 KB. Footer `(... N more files truncated ...)`
 // when hit. Per R-1, helper output is sized for the Pi-bash-tool consumer; this
@@ -138,6 +146,13 @@ const formatChangedFiles = (files) => {
 	return out;
 };
 
+// Untracked files git itself would consider part of the work: `--exclude-standard`
+// keeps ignored build output out, so a folder scope does not review dist/.
+const untrackedUnder = (path) =>
+	dedupChangedFiles(safe(["ls-files", "--others", "--exclude-standard", ...(path ? ["--", path] : [])]));
+
+const untrackedBlock = (files) => (files.length > 0 ? `---untracked-files---\n${formatChangedFiles(files)}` : "");
+
 const result = {
 	default_branch: resolveDefaultBranch(),
 	strategy: "unrecognised",
@@ -149,6 +164,7 @@ const result = {
 	fp_flag: "(empty)",
 	note: "",
 	changedFiles: "",
+	untrackedFiles: [],
 };
 
 const setUnrecognised = (note) => {
@@ -161,6 +177,8 @@ const setUnrecognised = (note) => {
 	result.fp_flag = "(empty)";
 	result.note = note;
 	result.changedFiles = "";
+	result.untrackedFiles = [];
+	delete result.fallback;
 	delete result.tree_path;
 	delete result.files_list;
 	delete result.null_tree;
@@ -203,10 +221,10 @@ const setWorkingTree = (oldest = "(n/a)", newest = "(n/a)") => {
 };
 
 const setTree = (path) => {
-	const raw = safe(["ls-files", "--cached", "--", path]);
-	const files = dedupChangedFiles(raw);
-	if (files.length === 0) {
-		setUnrecognised(`folder scope has no tracked files: ${path}`);
+	const tracked = dedupChangedFiles(safe(["ls-files", "--cached", "--", path]));
+	const untracked = untrackedUnder(path).filter((f) => !tracked.includes(f));
+	if (tracked.length === 0 && untracked.length === 0) {
+		setUnrecognised(`folder scope has no files: ${path}`);
 		return;
 	}
 	result.strategy = "tree";
@@ -218,12 +236,13 @@ const setTree = (path) => {
 	result.fp_flag = "(empty)";
 	result.tree_path = path;
 	result.null_tree = safe(["hash-object", "-t", "tree", "/dev/null"], EMPTY_TREE_HASH);
-	// Enumerate tracked files only — git ls-files --cached respects .gitignore
-	// and excludes untracked files. The orchestrator diffs the INDEX against
-	// the repository's empty-tree object (git diff --cached <null_tree>), so
-	// the patch covers exactly this file set — including staged-but-uncommitted
-	// files, which a HEAD-based diff would silently drop.
-	result.changedFiles = formatChangedFiles(files);
+	// The orchestrator diffs the INDEX against the repository's empty-tree object
+	// (git diff --cached <null_tree>), so the patch covers exactly the tracked
+	// subset — including staged-but-uncommitted files, which a HEAD-based diff
+	// would silently drop. Untracked files have no index entry to carry them, so
+	// they are listed separately and patched synthetically by the orchestrator.
+	result.changedFiles = formatChangedFiles([...tracked, ...untracked]);
+	result.untrackedFiles = untracked;
 };
 
 const parseFileScopePaths = (paths) => {
@@ -233,18 +252,30 @@ const parseFileScopePaths = (paths) => {
 
 const setFiles = (paths) => {
 	const pathList = parseFileScopePaths(paths);
-	const tracked = [];
+	const out = [];
+	const untracked = [];
 	const missing = [];
 	const notSingleFiles = [];
 	for (const p of pathList) {
-		const trackedPath = safe(["ls-files", "--cached", "--error-unmatch", "--", p]);
-		const matches = dedupChangedFiles(trackedPath);
+		const matches = dedupChangedFiles(safe(["ls-files", "--cached", "--error-unmatch", "--", p]));
 		if (matches.length === 1) {
-			tracked.push(matches[0]);
-		} else if (matches.length > 1) {
+			out.push(matches[0]);
+			continue;
+		}
+		if (matches.length > 1) {
 			notSingleFiles.push(p);
-		} else {
+			continue;
+		}
+		// No index entry: an untracked path (or a directory of them) is a new file
+		// under review, not an error — a never-commits session's whole change is here.
+		const fresh = untrackedUnder(p).filter((f) => f === p || f.startsWith(`${p.replace(/\/+$/, "")}/`));
+		if (fresh.length === 0) {
 			missing.push(p);
+			continue;
+		}
+		for (const f of fresh) {
+			out.push(f);
+			untracked.push(f);
 		}
 	}
 	if (pathList.length === 0) {
@@ -252,13 +283,14 @@ const setFiles = (paths) => {
 		return;
 	}
 	if (missing.length > 0) {
-		setUnrecognised(`file scope contains untracked path(s): ${missing.join(", ")}`);
+		setUnrecognised(`file scope path(s) not found: ${missing.join(", ")}`);
 		return;
 	}
 	if (notSingleFiles.length > 0) {
 		setUnrecognised(`file scope path(s) must resolve to exactly one tracked file: ${notSingleFiles.join(", ")}`);
 		return;
 	}
+	const files = dedupChangedFiles(out.join("\n"));
 	result.strategy = "tree";
 	result.oldest = "(n/a)";
 	result.newest = "(n/a)";
@@ -267,8 +299,9 @@ const setFiles = (paths) => {
 	result.range = "(n/a)";
 	result.fp_flag = "(empty)";
 	result.null_tree = safe(["hash-object", "-t", "tree", "/dev/null"], EMPTY_TREE_HASH);
-	result.files_list = tracked.join(",");
-	result.changedFiles = formatChangedFiles(tracked);
+	result.files_list = files.join(",");
+	result.changedFiles = formatChangedFiles(files);
+	result.untrackedFiles = untracked.filter((f) => files.includes(f));
 };
 
 const flagValue = (s, flag) => {
@@ -406,6 +439,21 @@ if (result.strategy === "first-parent") {
 	// ChangedFiles already populated in setTree() / setFiles().
 }
 
+// An empty `auto` range on a dirty tree is the never-commits case: the branch has
+// nothing for the default branch to diff, while the whole change sits uncommitted.
+// Falling back here keeps the scope honest — the helper reports what it reviewed.
+if (result.strategy === "first-parent" && (lower === "" || lower === "auto") && result.changedFiles === "") {
+	const dirty = dedupChangedFiles(safe(["diff", "HEAD", "--name-only"]));
+	const fresh = untrackedUnder();
+	const working = dedupChangedFiles([...dirty, ...fresh].join("\n"));
+	if (working.length > 0) {
+		setWorkingTree();
+		result.changedFiles = formatChangedFiles(working);
+		result.untrackedFiles = fresh;
+		result.fallback = "working-tree";
+	}
+}
+
 // Worktree-safe tempfile location. In a git worktree (or submodule) `.git` is a
 // regular FILE (a gitlink), so a literal `.git/<name>` write fails with ENOTDIR.
 // `rev-parse --git-path` resolves to the real per-worktree gitdir; in a plain
@@ -425,8 +473,11 @@ const lines = [
 	`tip:            ${result.tip}`,
 	`range:          ${result.range}`,
 	`fp_flag:        ${result.fp_flag}`,
-	`patch_path:     ${patchPath}`,
 ];
+if (result.fallback) {
+	lines.push(`fallback:       ${result.fallback}`);
+}
+lines.push(`patch_path:     ${patchPath}`);
 if (result.strategy === "tree") {
 	lines.push(`null_tree:      ${result.null_tree}`);
 	if (result.tree_path) {
@@ -440,4 +491,5 @@ if (result.strategy === "unrecognised" && result.note) {
 	lines.push(`note:           ${result.note}`);
 }
 lines.push("---changed-files---");
-process.stdout.write(`${lines.join("\n")}\n${result.changedFiles}`);
+const changed = result.changedFiles && !result.changedFiles.endsWith("\n") ? `${result.changedFiles}\n` : result.changedFiles;
+process.stdout.write(`${lines.join("\n")}\n${changed}${untrackedBlock(result.untrackedFiles)}`);

@@ -44,9 +44,24 @@ const valueFor = (output: string, key: string) => {
 
 const changedFiles = (output: string) =>
 	(output.split("---changed-files---")[1] ?? "")
+		.split("---untracked-files---")[0]
 		.split(/\r?\n/)
 		.map((line) => line.trim())
 		.filter(Boolean);
+
+const untrackedFiles = (output: string) =>
+	(output.split("---untracked-files---")[1] ?? "")
+		.split(/\r?\n/)
+		.map((line) => line.trim())
+		.filter(Boolean);
+
+const commitAll = (repo: string, message: string) => {
+	git(repo, ["config", "user.email", "test@example.com"]);
+	git(repo, ["config", "user.name", "Test User"]);
+	git(repo, ["config", "commit.gpgsign", "false"]);
+	git(repo, ["add", "-A"]);
+	git(repo, ["commit", "-m", message]);
+};
 
 const noteFor = (output: string) => valueFor(output, "note");
 
@@ -58,7 +73,7 @@ afterEach(() => {
 });
 
 describe("review-range tree scopes", () => {
-	it("resolves folder scopes to tracked files only", () => {
+	it("includes untracked files in folder scopes as new files", () => {
 		const repo = createRepo();
 		write(repo, "src/a.ts", "export const a = 1;\n");
 		write(repo, "src/nested/b.ts", "export const b = 2;\n");
@@ -70,7 +85,21 @@ describe("review-range tree scopes", () => {
 		expect(valueFor(output, "strategy")).toBe("tree");
 		expect(valueFor(output, "tree_path")).toBe("src");
 		expect(valueFor(output, "null_tree")).toMatch(/^[0-9a-f]{40,64}$/);
-		expect(changedFiles(output)).toEqual(["src/a.ts", "src/nested/b.ts"]);
+		expect(changedFiles(output)).toEqual(["src/a.ts", "src/nested/b.ts", "src/untracked.ts"]);
+		expect(untrackedFiles(output)).toEqual(["src/untracked.ts"]);
+	});
+
+	it("leaves gitignored files out of untracked folder scope", () => {
+		const repo = createRepo();
+		write(repo, ".gitignore", "ignored.ts\n");
+		write(repo, "src/a.ts", "export const a = 1;\n");
+		write(repo, "src/ignored.ts", "export const ignored = 1;\n");
+		git(repo, ["add", "src/a.ts"]);
+
+		const output = runHelper(repo, "--folder src");
+
+		expect(changedFiles(output)).toEqual(["src/a.ts"]);
+		expect(untrackedFiles(output)).toEqual([]);
 	});
 
 	it("includes staged-but-uncommitted files in folder scopes", () => {
@@ -115,6 +144,21 @@ describe("review-range tree scopes", () => {
 		expect(valueFor(output, "strategy")).toBe("tree");
 		expect(valueFor(output, "files_list")).toBe("src/a.ts");
 		expect(changedFiles(output)).toEqual(["src/a.ts"]);
+		expect(untrackedFiles(output)).toEqual([]);
+	});
+
+	it("accepts untracked paths in file scopes and lists them as new files", () => {
+		const repo = createRepo();
+		write(repo, "src/a.ts", "export const a = 1;\n");
+		write(repo, "src/new.ts", "export const fresh = 2;\n");
+		git(repo, ["add", "src/a.ts"]);
+
+		const output = runHelper(repo, "--file src/a.ts,src/new.ts");
+
+		expect(valueFor(output, "strategy")).toBe("tree");
+		expect(valueFor(output, "files_list")).toBe("src/a.ts,src/new.ts");
+		expect(changedFiles(output)).toEqual(["src/a.ts", "src/new.ts"]);
+		expect(untrackedFiles(output)).toEqual(["src/new.ts"]);
 	});
 
 	it("keeps a single file path with spaces intact without requiring a comma", () => {
@@ -142,7 +186,7 @@ describe("review-range tree scopes", () => {
 		expect(changedFiles(output)).toEqual(["src/b.ts", "src/a.ts"]);
 	});
 
-	it("rejects file scopes with any untracked path instead of silently narrowing", () => {
+	it("rejects file scopes naming a path that is neither tracked nor on disk", () => {
 		const repo = createRepo();
 		write(repo, "src/a.ts", "export const a = 1;\n");
 		git(repo, ["add", "src/a.ts"]);
@@ -160,7 +204,7 @@ describe("review-range tree scopes", () => {
 		const output = runHelper(repo, "--file missing.ts,missing.ts");
 
 		expect(valueFor(output, "strategy")).toBe("unrecognised");
-		expect(noteFor(output)).toBe("file scope contains untracked path(s): missing.ts");
+		expect(noteFor(output)).toBe("file scope path(s) not found: missing.ts");
 		expect(changedFiles(output)).toEqual([]);
 	});
 
@@ -223,5 +267,64 @@ describe("review-range tree scopes", () => {
 		expect(valueFor(output, "strategy")).toBe("tree");
 		expect(valueFor(output, "files_list")).toBe("src/a.ts");
 		expect(changedFiles(output)).toEqual(["src/a.ts"]);
+	});
+});
+
+describe("review-range auto scope", () => {
+	it("falls back to the working tree when the default branch has nothing to compare", () => {
+		const repo = createRepo();
+		write(repo, "src/a.ts", "export const a = 1;\n");
+		commitAll(repo, "init");
+		write(repo, "src/a.ts", "export const a = 2;\n");
+		write(repo, "src/new.ts", "export const fresh = 1;\n");
+
+		const output = runHelper(repo, "auto");
+
+		expect(valueFor(output, "strategy")).toBe("working-tree");
+		expect(valueFor(output, "fallback")).toBe("working-tree");
+		expect(valueFor(output, "range")).toBe("(n/a)");
+		expect(changedFiles(output)).toEqual(["src/a.ts", "src/new.ts"]);
+		expect(untrackedFiles(output)).toEqual(["src/new.ts"]);
+	});
+
+	it("treats the empty argument exactly as auto", () => {
+		const repo = createRepo();
+		write(repo, "src/a.ts", "export const a = 1;\n");
+		commitAll(repo, "init");
+		write(repo, "src/a.ts", "export const a = 2;\n");
+
+		const output = runHelper(repo, "");
+
+		expect(valueFor(output, "strategy")).toBe("working-tree");
+		expect(valueFor(output, "fallback")).toBe("working-tree");
+		expect(changedFiles(output)).toEqual(["src/a.ts"]);
+	});
+
+	it("keeps first-parent when the branch carries commits of its own", () => {
+		const repo = createRepo();
+		write(repo, "src/a.ts", "export const a = 1;\n");
+		commitAll(repo, "init");
+		git(repo, ["checkout", "-q", "-b", "feature"]);
+		write(repo, "src/b.ts", "export const b = 2;\n");
+		commitAll(repo, "feature work");
+		write(repo, "src/a.ts", "export const a = 3;\n");
+
+		const output = runHelper(repo, "auto");
+
+		expect(valueFor(output, "strategy")).toBe("first-parent");
+		expect(valueFor(output, "fallback")).toBe("");
+		expect(changedFiles(output)).toEqual(["src/b.ts"]);
+	});
+
+	it("stays first-parent on a clean tree with nothing to review", () => {
+		const repo = createRepo();
+		write(repo, "src/a.ts", "export const a = 1;\n");
+		commitAll(repo, "init");
+
+		const output = runHelper(repo, "auto");
+
+		expect(valueFor(output, "strategy")).toBe("first-parent");
+		expect(valueFor(output, "fallback")).toBe("");
+		expect(changedFiles(output)).toEqual([]);
 	});
 });
