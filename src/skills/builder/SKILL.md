@@ -11,6 +11,7 @@ slug: sk-builder
 Posture for *writing* code. For non-trivial design, plan first — `/sk-architect` runs the question loop to "go" (`/sk-confidence` works standalone too).
 
 ## Before changing
+- **A plan's `Steps`** (a build under `supervise`): build and verify per step, then stop at the review gate — builder never declares a plan done. The supervisor loop's per-task reviewer, document pass, lens panel and terminal artifact (`READY-FOR-REVIEW.md` / `BLOCKED.md`) follow; a run reported without its terminal artifact is a failed run.
 - Read the code first. Local patterns override general ones.
 - Search the codebase for an existing solution before adding any abstraction or utility — grep likely names, types, modules. Reuse beats reinvent.
 - Prefer stdlib and native platform features (CSS over JS, DB constraint over app code) over custom code. Never add a dependency for what a few lines can do.

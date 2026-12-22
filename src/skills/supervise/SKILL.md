@@ -27,7 +27,11 @@ targets:
 
 # supervise
 
-Supervise a plan to a reviewable end: decompose, per task plan → build → review → fix, the document pass, the run-scope review, one terminal artifact. Method here; enforcement of what it leaves behind is the harness's.
+Supervise a plan to a reviewable end. Method here; enforcement of what it leaves behind is the harness's.
+
+## The loop survives `go`
+
+`go` on a plan starts the build inside this loop, never a switch to plain `builder`; a run reported "built, awaiting review" without its terminal artifact is a failed run.
 
 ## Input
 
@@ -39,7 +43,7 @@ No acceptance criteria → stop after one line saying so: a loop without a spec 
 
 - **Default** — the whole loop, ending in the one terminal artifact.
 - `--no-review` — stop after the document pass: no lens panel, no artifact. The caller reviews and reports; its report is not yours.
-- `--finalize --provenance <file>` — no tasks, no lenses: fold `.flow/tasks/*.json` and the lens verdicts in `--lenses <dir>` (default `.flow/artifacts/verdicts/`), render the provenance block, and write the artifact. A directory, never a verdict: a handed conclusion is not a fold, and an artifact its author could not compute is a claim nobody checked.
+- `--finalize --provenance <file>` — no tasks, no lenses: fold `.flow/tasks/*.json` and the lens verdicts in `--lenses <dir>` (default `.flow/artifacts/verdicts/`), render the provenance block, and write the artifact. A directory, never a verdict.
 
 Fold rule, both modes: `BLOCKED.md` iff a task is `blocked` or a lens verdict has `blockers_count > 0`.
 

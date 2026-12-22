@@ -1,13 +1,13 @@
 ---
 name: standing-rules
 version: "0.1.0"
-description: Eight rules that hold in every session whatever the task — project conventions outrank every skillset posture, commits carry no trailers, code carries no comments, secrets never enter the context, a blocked command is a decision point rather than a stop, delete only what you created, leave it smaller, and a turn ends only when nothing actionable remains.
+description: Nine rules that hold in every session whatever the task — project conventions outrank every skillset posture, commits carry no trailers, code carries no comments, secrets never enter the context, a blocked command is a decision point rather than a stop, delete only what you created, leave it smaller, a plan run ends with its review gate, and a turn ends only when nothing actionable remains.
 slug: sk-rules
 ---
 
 # Standing rules
 
-Eight rules that hold whatever the task is.
+Nine rules that hold whatever the task is.
 
 ## Project conventions first
 
@@ -50,3 +50,7 @@ Read for deletion while you read for the task. Code your change makes unreachabl
 ## A turn ends only when nothing actionable remains
 
 End a turn only when no unblocked next action exists. A refused command, a failed step, or work reserved for the developer is never grounds for an empty turn: do every other remaining step first, then state the reserved one in one line and ask.
+
+## A plan's run ends with its review gate
+
+`go` on a plan does not exit the supervisor loop, and "the plan's Steps didn't mention review" is not a reason. A run ends with exactly one terminal artifact at the worktree root — `READY-FOR-REVIEW.md` or `BLOCKED.md`; a run reported as "built, awaiting review" without it is a failed run.
