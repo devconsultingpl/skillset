@@ -35,7 +35,7 @@ Supervise a plan to a reviewable end. Method here; enforcement of what it leaves
 
 ## Input
 
-A plan path (preferred) or a brief. Read it before decomposing.
+A plan path (preferred) or a brief; read it before decomposing. Mechanical entry `/wf deliver <plan>`.
 
 No acceptance criteria → stop after one line saying so: a loop without a spec produces a diff nobody can judge. A brief becomes a plan first — `architect`'s job, not this loop's.
 
@@ -43,7 +43,7 @@ No acceptance criteria → stop after one line saying so: a loop without a spec 
 
 - **Default** — the whole loop, ending in the one terminal artifact.
 - `--no-review` — stop after the document pass: no lens panel, no artifact. The caller reviews and reports; its report is not yours.
-- `--finalize --provenance <file>` — no tasks, no lenses: fold `.flow/tasks/*.json` and the lens verdicts in `--lenses <dir>` (default `.flow/artifacts/verdicts/`), render the provenance block, and write the artifact. A directory, never a verdict.
+- `--finalize --provenance <file>` — no tasks, no lenses: fold `.flow/tasks/*.json` and the lens verdicts in `--lenses <dir>` (default `.flow/artifacts/reviews/`), render the provenance block, and write the artifact. A directory, never a verdict.
 
 Fold rule, both modes: `BLOCKED.md` iff a task is `blocked` or a lens verdict has `blockers_count > 0`.
 
@@ -73,7 +73,7 @@ The file is JSON: `run_id`, `workflow`, `image`, `final_corrections{rounds, acce
   "deps": [], "state": "pending", "rounds": 0 }
 ```
 
-`state` is one of `pending`, `in-progress`, `done`, `blocked`. Cap the list at 12 tasks (hard 32) — past that the plan is transcribed, not decomposed. One task, one write set it can finish alone: unrelated paths in one task means it was two.
+`state` is one of `pending`, `in-progress`, `done`, `blocked`. Cap the list at 12 tasks (hard 32) — past that the plan is transcribed, not decomposed. One task, one write set it can finish alone; unrelated paths mean it was two.
 
 **2. Per task, in dependency order, serially.** One worktree, one writer:
 
@@ -82,11 +82,11 @@ The file is JSON: `run_id`, `workflow`, `image`, `final_corrections{rounds, acce
 - `task-reviewer` — adversarial, returns the verdict object (below).
 - A blocking verdict goes back to `task-builder` with its `feedback` **only**; increment `rounds`. At 2 rounds the task is `blocked`, its verdict written, and the loop moves on — one unachievable task never consumes the run.
 
-Write each verdict to `.flow/artifacts/verdicts/<basename>__<task-id>__<round>.json` (`<basename>` = the plan's filename, no extension). The reviewer returns three fields — `status`, `blockers_count`, `feedback`; **you** stamp `task` and `rounds`, because a child not told the round cannot know it. A read-only reviewer never writes.
+Write each verdict to `.flow/artifacts/verdicts/<basename>__<task-id>__<round>.json` (`<basename>` = the plan's filename, no extension). The reviewer returns three fields — `status`, `blockers_count`, `feedback`; **you** stamp `task` and `rounds`; a child cannot know its own round. A read-only reviewer never writes.
 
 **3. Document pass.** One `doc-updater` dispatch with the plan path, the changed paths and the terminal artifact's path. Never a second pass.
 
-**4. Run-scope review — not the same thing as step 2.** One dispatch per lens, an existing body, never a new one: `code-review`, `appsec-review`, `declutter`, `convention` — plus plan alignment against the input's criteria. Their blockers fold into one verdict. At most twice — the second only after corrections.
+**4. Run-scope review — not the same thing as step 2.** One dispatch per lens, an existing body, never a new one: `code-review`, `appsec-review`, `declutter`, `convention` — plus plan alignment against the input's criteria. Their blockers fold into one verdict; write each lens's review to `.flow/artifacts/reviews/<lens>__<timestamp>.md`. At most twice — the second only after corrections.
 
 A lens ships as a command, not always as an auto skill: hand the child the first that exists — command, skill body, slash prompt. A guessed path is a lens that silently does not run; one that resolves nowhere is reported as not-reached.
 
