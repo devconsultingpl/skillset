@@ -2,7 +2,7 @@
 
 ## What
 
-A CLI that installs **skills** — reusable agent instructions — across Claude Code, pi, opencode, and GitHub Copilot from a single canonical `SKILL.md` per skill. Skillset projects that one source into each agent's native format and file location, in any of three invocation modes (`slash`, `auto`, `always`) at `local` or `global` scope.
+A CLI that installs **skills** — reusable agent instructions — across Claude Code, pi, opencode, GitHub Copilot and CLoser from a single canonical `SKILL.md` per skill. Skillset projects that one source into each agent's native format and file location, in any of four invocation modes (`slash`, `auto`, `always`, `context`) at `local` or `global` scope.
 
 ## For whom
 
@@ -10,7 +10,7 @@ Developers who use more than one AI coding agent and want one source of truth fo
 
 ## Done means
 
-- One `SKILL.md` installs correctly into all four agents, in every mode the agent supports, at either scope.
+- One `SKILL.md` installs correctly into all five agents, in every mode the agent supports, at either scope.
 - `install` / `uninstall` / `update` / `set-mode` / `list` / `init` / `emit` — plus the active-skill verbs `track` / `status` / `scan-prompt` — all work and are covered by unit + end-to-end tests.
 - The `skillset-status` feature reports which slash skills are toggled on, per agent's best native surface (ADRs 0002 / 0003).
 - Edits into shared files are marker-wrapped, so `uninstall`/`update` never disturb surrounding user content.
@@ -22,4 +22,4 @@ Developers who use more than one AI coding agent and want one source of truth fo
 - Not published to npm — distribution is local-clone / `npm link` only, for now.
 - No per-agent forks of a skill body — frontmatter projects to each target from one body.
 - No remote skill registry or marketplace.
-- Not a general prompt manager — scoped to these four agents' skill mechanisms.
+- Not a general prompt manager — scoped to these five agents' skill mechanisms.

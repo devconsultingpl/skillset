@@ -1,7 +1,7 @@
 {
   "name": "skillset",
   "version": "0.1.0-dev",
-  "description": "Install agent skills across Claude Code, pi, opencode, and Copilot from a single canonical source.",
+  "description": "Install agent skills across Claude Code, pi, opencode, Copilot and CLoser from a single canonical source.",
   "type": "module",
   "bin": {
     "skillset": "dist/cli.js"
@@ -19,7 +19,7 @@
     "prepare": "node scripts/prepare.mjs",
     "prepublishOnly": "npm run build"
   },
-  "keywords": ["claude-code", "skills", "agents", "copilot", "opencode", "pi"],
+  "keywords": ["claude-code", "skills", "agents", "copilot", "opencode", "pi", "closer"],
   "license": "MIT",
   "engines": {
     "node": ">=20"

@@ -104,6 +104,10 @@ export interface Bridge {
   readonly name: BridgeName;
   /** Delivery modes this harness supports. The installer rejects the rest. */
   readonly supportedModes: readonly Mode[];
+  /** Modes this harness accepts in only some scopes; a mode absent here is
+   * accepted at both. A mode the harness does not support at all stays absent
+   * from `supportedModes`. */
+  readonly scopeSupport?: Partial<Record<Mode, readonly Scope[]>>;
   /** The harness frontmatter skills can carry, and the native commands an
    * install must not shadow (slice 2c). Declared data, checked by
    * `fieldSupport`. */
@@ -134,3 +138,21 @@ export interface Bridge {
  * own the registry; the core only ever receives this function.
  */
 export type BridgeLookup = (name: BridgeName) => Bridge | undefined;
+
+/** Whether this harness accepts `mode` at `scope`. */
+export function supportsScope(bridge: Bridge, mode: Mode, scope: Scope): boolean {
+  const scopes = bridge.scopeSupport?.[mode];
+  return scopes === undefined || scopes.includes(scope);
+}
+
+/** The modes a harness accepts at each scope, requested scope first — the data
+ * a refused (mode, scope) pair reports so the alternative is named. */
+export function modesByScope(bridge: Bridge, requested: Scope): string {
+  const scopes: Scope[] = requested === "global" ? ["global", "local"] : ["local", "global"];
+  return scopes
+    .map(
+      (scope) =>
+        `${scope}: ${bridge.supportedModes.filter((mode) => supportsScope(bridge, mode, scope)).join(", ")}`,
+    )
+    .join("; ");
+}

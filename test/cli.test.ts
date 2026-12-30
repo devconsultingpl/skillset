@@ -709,3 +709,98 @@ describe("cli — uninstall fan-out", () => {
     expect(await installsOf("confidence")).toHaveLength(0);
   });
 });
+
+describe("cli — closer bridge", () => {
+  const closerEnv = () => ({ ...sb.env, XDG_CONFIG_HOME: join(sb.home, ".config") });
+  const closerState = async (): Promise<Array<{ skill: string; agent: string; mode: string }>> => {
+    const path = join(sb.home, ".skillset", "state.json");
+    if (!(await exists(path))) return [];
+    return JSON.parse(await readFile(path, "utf8")).installs ?? [];
+  };
+
+  it("installs an always block into the global AGENTS.md", async () => {
+    const out = run(
+      ["install", "confidence", "--agent", "closer", "--mode", "always", "--global"],
+      sb.projectRoot,
+      closerEnv(),
+    );
+    expect(out.status).toBe(0);
+    const anchor = join(sb.home, ".config", "closer", "AGENTS.md");
+    expect(await readFile(anchor, "utf8")).toContain("skillset:begin confidence");
+    expect((await closerState()).map((r) => r.agent)).toEqual(["closer"]);
+  });
+
+  it("refuses a local always install, naming the modes per scope, and writes nothing", async () => {
+    const out = run(
+      ["install", "confidence", "--agent", "closer", "--mode", "always", "--local"],
+      sb.projectRoot,
+      closerEnv(),
+    );
+    expect(out.status).toBe(0);
+    expect(out.stderr).toContain(
+      'skipping confidence → closer: mode "always" not supported at local scope (local: slash, auto, context; global: slash, auto, always)',
+    );
+    expect(await exists(join(sb.projectRoot, ".closer"))).toBe(false);
+    expect(await closerState()).toHaveLength(0);
+  });
+
+  it("refuses a global context install the same way", async () => {
+    const out = run(
+      ["install", "confidence", "--agent", "closer", "--mode", "context", "--global"],
+      sb.projectRoot,
+      closerEnv(),
+    );
+    expect(out.status).toBe(0);
+    expect(out.stderr).toContain(
+      'mode "context" not supported at global scope (global: slash, auto, always; local: slash, auto, context)',
+    );
+  });
+
+  it("--agent all skips closer's refused pair and still installs the rest", async () => {
+    const out = run(
+      ["install", "confidence", "--agent", "all", "--mode", "always", "--local"],
+      sb.projectRoot,
+      closerEnv(),
+    );
+    expect(out.status).toBe(0);
+    expect(out.stderr).toContain('confidence → closer: mode "always" not supported at local scope');
+    expect(await exists(join(sb.projectRoot, ".pi", "APPEND_SYSTEM.md"))).toBe(true);
+    expect((await closerState()).some((r) => r.agent === "closer")).toBe(false);
+  });
+
+  it("set-mode refuses a scope the target does not support", async () => {
+    expect(
+      run(
+        ["install", "confidence", "--agent", "closer", "--mode", "context", "--local"],
+        sb.projectRoot,
+        closerEnv(),
+      ).status,
+    ).toBe(0);
+    const out = run(
+      ["set-mode", "confidence", "always", "--agent", "closer"],
+      sb.projectRoot,
+      closerEnv(),
+    );
+    expect(out.stderr).toContain(
+      'skip closer: mode "always" not supported at local scope (local: slash, auto, context; global: slash, auto, always)',
+    );
+    const recs = await closerState();
+    expect(recs).toHaveLength(1);
+    expect(recs[0]?.mode).toBe("context");
+    expect(await exists(join(sb.projectRoot, "AGENTS.md"))).toBe(true);
+  });
+
+  it("a declared sibling does not travel on slash, and install says so", async () => {
+    const out = run(
+      ["install", "code-review", "--agent", "closer", "--mode", "slash", "--global"],
+      sb.projectRoot,
+      closerEnv(),
+    );
+    expect(out.status).toBe(0);
+    expect(out.stderr).toContain("none copied");
+    expect(await exists(join(sb.home, ".config", "closer", "prompts", "sk-code-review.md"))).toBe(
+      true,
+    );
+    expect(await exists(join(sb.home, ".config", "closer", "prompts", "_helpers"))).toBe(false);
+  });
+});

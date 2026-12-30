@@ -10,6 +10,7 @@ import { parseSkill } from "../core/parse.js";
 import {
   AGENT_BRIDGE_NAMES,
   claudeCodeBridge,
+  closerBridge,
   copilotBridge,
   opencodeBridge,
   piBridge,
@@ -198,7 +199,7 @@ import { dirname } from "node:path";
  * or one that shadows a harness built-in all fail here.
  */
 describe("frontmatter capability matrix", () => {
-  const targets = [claudeCodeBridge, piBridge, opencodeBridge, copilotBridge];
+  const targets = [claudeCodeBridge, piBridge, opencodeBridge, copilotBridge, closerBridge];
 
   it("declares a field set for every mode the target supports", () => {
     for (const target of targets) {
@@ -208,9 +209,9 @@ describe("frontmatter capability matrix", () => {
     }
   });
 
-  it("declares the context anchor for pi alone, at the paths pi actually loads", () => {
+  it("declares the context anchor only where the harness loads one, at the paths it actually loads", () => {
     const declaring = targets.filter((target) => target.supportedModes.includes("context"));
-    expect(declaring.map((target) => target.name)).toEqual(["pi"]);
+    expect(declaring.map((target) => target.name)).toEqual(["pi", "closer"]);
 
     const artifact = { mode: "context" as const, slug: "sk-probe", name: "probe" };
     expect(piBridge.artifactPath({ ...artifact, scope: "local", projectRoot: "/proj" })).toBe(
@@ -219,7 +220,10 @@ describe("frontmatter capability matrix", () => {
     expect(piBridge.artifactPath({ ...artifact, scope: "global", projectRoot: "/proj" })).toBe(
       join(homedir(), ".pi", "agent", "AGENTS.md"),
     );
-    for (const target of targets.filter((t) => t.name !== "pi")) {
+    expect(closerBridge.artifactPath({ ...artifact, scope: "local", projectRoot: "/proj" })).toBe(
+      join("/proj", "AGENTS.md"),
+    );
+    for (const target of targets.filter((t) => !t.supportedModes.includes("context"))) {
       expect(() =>
         target.artifactPath({ ...artifact, scope: "global", projectRoot: "/proj" }),
       ).toThrow();

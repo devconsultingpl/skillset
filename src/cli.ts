@@ -41,7 +41,7 @@ program
   )
   .option(
     "--mode <mode>",
-    "invocation mode: slash | auto | always (defaults to the repository declaration)",
+    "invocation mode: slash | auto | always | context (defaults to the repository declaration)",
   )
   .option("--global", "install at the user-global level")
   .option("--local", "install into the current project (default)")

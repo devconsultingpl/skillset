@@ -1,6 +1,6 @@
 # skillset
 
-Install agent skills across **Claude Code**, **pi**, **opencode**, and **GitHub Copilot** from a single canonical source.
+Install agent skills across **Claude Code**, **pi**, **opencode**, **GitHub Copilot**, and **CLoser** from a single canonical source.
 
 One file per skill. Skillset projects it into each agent's idiomatic format.
 
@@ -116,12 +116,12 @@ The Copilot CLI hook + statusline install on `--global` only (CLI config is user
 
 ## Modes
 
-| mode | what it does | claude-code | pi | opencode | copilot |
-|---|---|---|---|---|---|
-| `slash` | invoke explicitly with `/<name>` | `.claude/commands/` | `.pi/prompts/` | `.opencode/commands/` | `.github/prompts/*.prompt.md` |
-| `auto` | model auto-loads by description match | `.claude/skills/` | `.pi/skills/` | `.opencode/skills/` | *(not supported)* |
-| `always` | injected every session | SessionStart hook in `settings.json` | `APPEND_SYSTEM.md` | `AGENTS.md` | `copilot-instructions.md` |
-| `context` | loaded as context, not as the system prompt | *(not supported)* | `AGENTS.md` — the project's, or `~/.pi/agent/AGENTS.md` | *(not supported)* | *(not supported)* |
+| mode | what it does | claude-code | pi | opencode | copilot | closer |
+|---|---|---|---|---|---|---|
+| `slash` | invoke explicitly with `/<name>` | `.claude/commands/` | `.pi/prompts/` | `.opencode/commands/` | `.github/prompts/*.prompt.md` | `.closer/prompts/` |
+| `auto` | model auto-loads by description match | `.claude/skills/` | `.pi/skills/` | `.opencode/skills/` | *(not supported)* | `.closer/skills/` |
+| `always` | injected every session | SessionStart hook in `settings.json` | `APPEND_SYSTEM.md` | `AGENTS.md` | `copilot-instructions.md` | `${XDG_CONFIG_HOME:-~/.config}/closer/AGENTS.md`, global only |
+| `context` | loaded as context, not as the system prompt | *(not supported)* | `AGENTS.md` — the project's, or `~/.pi/agent/AGENTS.md` | *(not supported)* | *(not supported)* | `AGENTS.md` — the project's, local only |
 
 Copilot doesn't have an auto-trigger concept; `auto` is rejected with a clear message. Use `slash` or `always` instead.
 
@@ -136,7 +136,7 @@ the rendered body is over **80 lines**. Override with `SKILLSET_ALWAYS_WARN_LINE
 ## Scopes
 
 - `--local` (default) — installs under the current project (`.claude/…`, `.pi/…`, etc.). Travels with the repo.
-- `--global` — installs under your home dir (`~/.claude/…`, `~/.pi/agent/…`, `~/.config/opencode/…`).
+- `--global` — installs under your home dir (`~/.claude/…`, `~/.pi/agent/…`, `~/.config/opencode/…`, `${XDG_CONFIG_HOME:-~/.config}/closer/…`).
 
 ## Commands
 
@@ -220,7 +220,7 @@ path per file, never "whatever sits in the directory":
 Siblings are copied **verbatim** beside `SKILL.md` — never rendered, so a `config:` placeholder in
 one is a mistake rather than a substitution — recorded per relative path, and removed by
 `uninstall`. Only installs that write a per-skill directory carry them: `auto` mode on pi,
-claude-code and opencode, plus claude-code's `always`, which writes a skill file beside its settings
+claude-code, opencode and closer, plus claude-code's `always`, which writes a skill file beside its settings
 hook. A `slash` prompt or a marker block installs a single file into a shared directory, so a
 declared sibling cannot travel there and both `install` and `sync` say so instead of dropping it
 silently.
@@ -267,6 +267,7 @@ forwards it *and* the harness reads it — plus the native commands an install m
 | claude-code | skill: Claude Code's full skill vocabulary — `name`, `description`, `when_to_use`, `argument-hint`, `arguments`, `disable-model-invocation`, `user-invocable`, `allowed-tools`, `disallowed-tools`, `model`, `effort`, `context`, `agent`, `background`, `hooks`, `paths`, `shell`, `metadata`, `license`, `compatibility`. Command: the same set minus `name` and `paths` |
 | opencode | command: `description`, `agent`, `model`, `subtask`. Skill: `name`, `description`, `license`, `compatibility`, `metadata` — every other field, `disable-model-invocation` included, is ignored |
 | copilot | VS Code prompt file: `description`, `name`, `argument-hint`, `agent`, `model`, `tools` (not `mode` — see the target's own note) |
+| closer | skill: `name`, `description`. Prompt: `description` — every other field is ignored; CLoser reads no other skill frontmatter (tool permissions are a CLoser extension's job, not skill frontmatter) |
 
 A harness field travels under `targets.<agent>`: every renderer composes a fixed shape
 (`{name, description, …targets.<agent>}`), so a field written at the top level reaches no harness.
@@ -285,7 +286,8 @@ That silence is now a report, on `install` and on `sync`:
 The `sk-` slug rule is what keeps our commands clear of the harnesses' own: every bundled skill's
 slug must start with `sk-`, and a test checks each shipped slug against each target's recorded
 built-in list (Claude Code's bundled skills and the `/review` alias, opencode's `/init`, `/undo`,
-`/redo`, `/share`, `/help`, the Copilot app's built-in skill ids, pi's slash commands).
+`/redo`, `/share`, `/help`, the Copilot app's built-in skill ids, pi's slash commands, closer's
+`name`/`doctor`/`context`/`auth`/`trust`).
 
 One install can serve two harnesses: opencode also reads `.claude/skills/`. Declare such a skill for
 one of them, not both.

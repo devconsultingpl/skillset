@@ -1,6 +1,7 @@
 import pc from "picocolors";
 import { requireBridge } from "../bridges/index.js";
 import { alwaysWarnLines, bodyLineCount } from "../core/body-size.js";
+import { modesByScope, supportsScope } from "../core/bridge.js";
 import { loadBundledSkill } from "../core/bundle.js";
 import { loadDeclarations } from "../core/declarations.js";
 import { readState, removeInstall, upsertInstall, writeState } from "../core/state.js";
@@ -56,6 +57,14 @@ export async function setMode(opts: SetModeOptions): Promise<void> {
       console.error(
         pc.yellow(
           `skip ${rec.agent}: mode "${opts.mode}" not supported (supported: ${target.supportedModes.join(", ")})`,
+        ),
+      );
+      continue;
+    }
+    if (!supportsScope(target, opts.mode, rec.scope)) {
+      console.error(
+        pc.yellow(
+          `skip ${rec.agent}: mode "${opts.mode}" not supported at ${rec.scope} scope (${modesByScope(target, rec.scope)})`,
         ),
       );
       continue;

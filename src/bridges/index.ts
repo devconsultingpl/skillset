@@ -1,6 +1,7 @@
 import type { Bridge, BridgeLookup } from "../core/bridge.js";
 import type { BridgeName } from "../core/types.js";
 import { claudeCodeBridge } from "./claude-code/index.js";
+import { closerBridge } from "./closer/index.js";
 import { copilotBridge } from "./copilot/index.js";
 import { opencodeBridge } from "./opencode/index.js";
 import { piBridge } from "./pi/index.js";
@@ -15,7 +16,13 @@ import { piBridge } from "./pi/index.js";
  * Adding a harness means adding its module under `src/bridges/<name>/` and one
  * line below. Nothing else in this repository needs to know it exists.
  */
-const BRIDGES: readonly Bridge[] = [claudeCodeBridge, piBridge, opencodeBridge, copilotBridge];
+const BRIDGES: readonly Bridge[] = [
+  claudeCodeBridge,
+  piBridge,
+  opencodeBridge,
+  copilotBridge,
+  closerBridge,
+];
 
 /** Harness names, in the order the CLI lists them. */
 export const BRIDGE_NAMES: readonly BridgeName[] = BRIDGES.map((bridge) => bridge.name);
@@ -46,4 +53,4 @@ export function requireBridge(name: BridgeName): Bridge {
   return bridge;
 }
 
-export { claudeCodeBridge, copilotBridge, opencodeBridge, piBridge };
+export { claudeCodeBridge, closerBridge, copilotBridge, opencodeBridge, piBridge };

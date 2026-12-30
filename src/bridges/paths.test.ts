@@ -1,7 +1,9 @@
-import { homedir } from "node:os";
+import { mkdtemp, rm } from "node:fs/promises";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as claudeCode from "./claude-code/paths.js";
+import * as closer from "./closer/paths.js";
 import * as copilot from "./copilot/paths.js";
 import * as opencode from "./opencode/paths.js";
 import * as pi from "./pi/paths.js";
@@ -127,5 +129,88 @@ describe("skillDirectory — where declared siblings can go", () => {
   it("a bridge with no auto mode never has one", () => {
     expect(at2("copilot", "slash")).toBeNull();
     expect(at2("copilot", "always")).toBeNull();
+  });
+});
+
+describe("closer's paths", () => {
+  const prior = process.env.XDG_CONFIG_HOME;
+  let xdg: string;
+  let root: string;
+
+  beforeEach(async () => {
+    xdg = await mkdtemp(join(tmpdir(), "skillset-paths-xdg-"));
+    root = await mkdtemp(join(tmpdir(), "skillset-paths-root-"));
+    process.env.XDG_CONFIG_HOME = xdg;
+  });
+
+  afterEach(async () => {
+    if (prior === undefined) Reflect.deleteProperty(process.env, "XDG_CONFIG_HOME");
+    else process.env.XDG_CONFIG_HOME = prior;
+    await rm(xdg, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it("auto global and local, XDG_CONFIG_HOME honored", () => {
+    const opts = { mode: "auto" as const, slug: "s", name: "x", projectRoot: root };
+    expect(closer.artifactPath({ ...opts, scope: "global" })).toBe(
+      join(xdg, "closer", "skills", "x", "SKILL.md"),
+    );
+    expect(closer.artifactPath({ ...opts, scope: "local" })).toBe(
+      join(root, ".closer", "skills", "x", "SKILL.md"),
+    );
+  });
+
+  it("falls back to ~/.config when XDG_CONFIG_HOME is unset", () => {
+    Reflect.deleteProperty(process.env, "XDG_CONFIG_HOME");
+    expect(closer.layout.slash("sk-x", "global", root)).toBe(
+      join(homedir(), ".config", "closer", "prompts", "sk-x.md"),
+    );
+  });
+
+  it("slash mirrors under prompts/ at both scopes", () => {
+    expect(closer.layout.slash("sk-x", "global", root)).toBe(
+      join(xdg, "closer", "prompts", "sk-x.md"),
+    );
+    expect(closer.layout.slash("sk-x", "local", root)).toBe(
+      join(root, ".closer", "prompts", "sk-x.md"),
+    );
+  });
+
+  it("always is global-only and context is local-only", () => {
+    expect(closer.layout.always("global", root)).toBe(join(xdg, "closer", "AGENTS.md"));
+    expect(() => closer.layout.always("local", root)).toThrow(/only at global scope/);
+    expect(closer.layout.context?.("local", root)).toBe(join(root, "AGENTS.md"));
+    expect(() => closer.layout.context?.("global", root)).toThrow(/only at local scope/);
+    expect(() =>
+      closer.artifactPath({
+        mode: "always",
+        scope: "local",
+        slug: "s",
+        name: "x",
+        projectRoot: root,
+      }),
+    ).toThrow(/--mode context/);
+    expect(() =>
+      closer.artifactPath({
+        mode: "context",
+        scope: "global",
+        slug: "s",
+        name: "x",
+        projectRoot: root,
+      }),
+    ).toThrow(/--mode always/);
+  });
+
+  it("siblings land in a directory only for auto", () => {
+    const opts = { name: "x", projectRoot: root };
+    expect(closer.skillDirectory({ ...opts, mode: "auto", scope: "global" })).toBe(
+      join(xdg, "closer", "skills", "x"),
+    );
+    expect(closer.skillDirectory({ ...opts, mode: "auto", scope: "local" })).toBe(
+      join(root, ".closer", "skills", "x"),
+    );
+    expect(closer.skillDirectory({ ...opts, mode: "slash", scope: "global" })).toBeNull();
+    expect(closer.skillDirectory({ ...opts, mode: "always", scope: "global" })).toBeNull();
+    expect(closer.skillDirectory({ ...opts, mode: "context", scope: "local" })).toBeNull();
   });
 });

@@ -72,27 +72,33 @@ by a session working here. See ADR 0006 and the `instruction-ownership` skill.
 
 One path per (mode, scope), resolved by each bridge in `src/bridges/<harness>/paths.ts` — the core never learns a harness's layout. Global scope:
 
-| mode | pi | claude-code | opencode | copilot |
-|---|---|---|---|---|
-| `slash` | `~/.pi/agent/prompts/<slug>.md` | `~/.claude/commands/<slug>.md` | `~/.config/opencode/commands/<slug>.md` | `~/.skillset/copilot/prompts/<slug>.prompt.md` |
-| `auto` | `~/.pi/agent/skills/<name>/SKILL.md` | `~/.claude/skills/<name>/SKILL.md` | `~/.config/opencode/skills/<name>/SKILL.md` | — (degrades to `always`) |
-| `always` | `~/.pi/agent/APPEND_SYSTEM.md` | `~/.claude/settings.json` + `~/.claude/skills/<name>/SKILL.md` | `~/.config/opencode/AGENTS.md` | `~/.skillset/copilot/copilot-instructions.md` |
-| `context` | `~/.pi/agent/AGENTS.md` | — | — | — |
-| agent | `~/.pi/agent/agents/<name>.md` | `~/.claude/agents/<name>.md` | — | — |
+| mode | pi | claude-code | opencode | copilot | closer |
+|---|---|---|---|---|---|
+| `slash` | `~/.pi/agent/prompts/<slug>.md` | `~/.claude/commands/<slug>.md` | `~/.config/opencode/commands/<slug>.md` | `~/.skillset/copilot/prompts/<slug>.prompt.md` | `${XDG_CONFIG_HOME:-~/.config}/closer/prompts/<slug>.md` |
+| `auto` | `~/.pi/agent/skills/<name>/SKILL.md` | `~/.claude/skills/<name>/SKILL.md` | `~/.config/opencode/skills/<name>/SKILL.md` | — (degrades to `always`) | `${XDG_CONFIG_HOME:-~/.config}/closer/skills/<name>/SKILL.md` |
+| `always` | `~/.pi/agent/APPEND_SYSTEM.md` | `~/.claude/settings.json` + `~/.claude/skills/<name>/SKILL.md` | `~/.config/opencode/AGENTS.md` | `~/.skillset/copilot/copilot-instructions.md` | `${XDG_CONFIG_HOME:-~/.config}/closer/AGENTS.md` (global only) |
+| `context` | `~/.pi/agent/AGENTS.md` | — | — | — | — (local only: `<root>/AGENTS.md`) |
+| agent | `~/.pi/agent/agents/<name>.md` | `~/.claude/agents/<name>.md` | — | — | — |
 
-`context` is pi-only, and it is the one mode whose local form is **not** under `<root>/.pi`: pi
-loads `AGENTS.md` from the working directory and its parents, so a local `context` install writes
-`<root>/AGENTS.md` and `<root>/.pi/AGENTS.md` would be dead content. claude-code reads that same
-project file — its `instructionFiles` default is `claude-md-or-agents-md`, i.e. `AGENTS.md` is
-loaded where `CLAUDE.md` would be — which means one rendered project file serves both harnesses; a
-project carrying its own `CLAUDE.md` gets that file instead, and our block is then invisible to
+`context` is pi's and closer's, and it is the one mode whose local form is **not** under the harness's project dir:
+pi loads `AGENTS.md` from the working directory and its parents, so a local `context` install writes
+`<root>/AGENTS.md` and `<root>/.pi/AGENTS.md` would be dead content; closer reads `<root>/AGENTS.md` as its context
+channel too. claude-code reads that same project file — its `instructionFiles` default is `claude-md-or-agents-md`,
+i.e. `AGENTS.md` is loaded where `CLAUDE.md` would be — which means one rendered project file serves all three
+harnesses; a project carrying its own `CLAUDE.md` gets that file instead, and our block is then invisible to
 claude-code.
 
 **Never scaffold `<root>/.pi/APPEND_SYSTEM.md`.** pi gives the trusted project file precedence over
 the agent-directory one and does not combine them, so writing it would silence every global `always`
 block (`instruction-ownership`, `standing-rules`) inside that project.
 
-Local scope mirrors under the project (`<root>/.pi`, `<root>/.claude`, `<root>/.opencode`, `<root>/.github`) with two exceptions: opencode's and copilot's `always` anchors are `<root>/AGENTS.md` and `<root>/.github/copilot-instructions.md`, and copilot has no user-global prompt location documented, so its global `slash` mirrors under `~/.skillset/copilot/` for the user to copy or symlink.
+Local scope mirrors under the project (`<root>/.pi`, `<root>/.claude`, `<root>/.opencode`, `<root>/.github`, `<root>/.closer`) with two exceptions: opencode's and copilot's `always` anchors are `<root>/AGENTS.md` and `<root>/.github/copilot-instructions.md`, and copilot has no user-global prompt location documented, so its global `slash` mirrors under `~/.skillset/copilot/` for the user to copy or symlink.
+
+closer reads `always` only at global scope (`<config>/closer/AGENTS.md`, marker blocks) and `context` only at local
+scope (`<root>/AGENTS.md`, the third path outside a `<root>/<harness>` dir); `install` and `set-mode` refuse the
+opposite scopes with a `skipping` line naming the modes per scope rather than writing elsewhere, and a declaration
+asking for one fails at `sync` with the path error. Its global root honours `XDG_CONFIG_HOME` because closer resolves
+its config dir that way.
 
 Two pi paths are not install records. `~/.pi/agent/extensions/skillset.ts` ships from the `skillset-status` skill's `assets/pi-extension.ts`, and `flow` ships its own skills from its package (`packages/flow/skills/`, declared as `pi.skills`) — those are never copied into `~/.pi/agent/skills`.
 

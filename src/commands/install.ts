@@ -1,6 +1,7 @@
 import pc from "picocolors";
 import { BRIDGE_NAMES, bridgeFor } from "../bridges/index.js";
 import { alwaysWarnLines, bodyLineCount } from "../core/body-size.js";
+import { modesByScope, supportsScope } from "../core/bridge.js";
 import {
   listBundledAgents,
   listBundledSkills,
@@ -271,6 +272,14 @@ export async function install(opts: InstallOptions): Promise<number> {
         console.error(
           pc.yellow(
             `skipping ${skillName} → ${agent}: mode "${mode}" not supported (supported: ${target.supportedModes.join(", ")})`,
+          ),
+        );
+        continue;
+      }
+      if (!supportsScope(target, mode, opts.scope)) {
+        console.error(
+          pc.yellow(
+            `skipping ${skillName} → ${agent}: mode "${mode}" not supported at ${opts.scope} scope (${modesByScope(target, opts.scope)})`,
           ),
         );
         continue;
