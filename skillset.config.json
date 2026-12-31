@@ -192,6 +192,10 @@
         "mode": "auto"
       },
       {
+        "agent": "closer",
+        "mode": "auto"
+      },
+      {
         "agent": "pi",
         "mode": "auto"
       }
@@ -202,6 +206,10 @@
         "mode": "auto"
       },
       {
+        "agent": "closer",
+        "mode": "auto"
+      },
+      {
         "agent": "pi",
         "mode": "auto"
       }
@@ -209,6 +217,14 @@
     "appsec-review": [
       {
         "agent": "claude-code",
+        "mode": "slash"
+      },
+      {
+        "agent": "closer",
+        "mode": "auto"
+      },
+      {
+        "agent": "closer",
         "mode": "slash"
       },
       {
@@ -223,6 +239,14 @@
     "architect": [
       {
         "agent": "claude-code",
+        "mode": "slash"
+      },
+      {
+        "agent": "closer",
+        "mode": "auto"
+      },
+      {
+        "agent": "closer",
         "mode": "slash"
       },
       {
@@ -244,6 +268,14 @@
         "mode": "slash"
       },
       {
+        "agent": "closer",
+        "mode": "auto"
+      },
+      {
+        "agent": "closer",
+        "mode": "slash"
+      },
+      {
         "agent": "opencode",
         "mode": "auto"
       },
@@ -262,6 +294,14 @@
         "mode": "slash"
       },
       {
+        "agent": "closer",
+        "mode": "auto"
+      },
+      {
+        "agent": "closer",
+        "mode": "slash"
+      },
+      {
         "agent": "pi",
         "mode": "auto"
       },
@@ -276,6 +316,10 @@
         "mode": "auto"
       },
       {
+        "agent": "closer",
+        "mode": "auto"
+      },
+      {
         "agent": "pi",
         "mode": "auto"
       }
@@ -283,6 +327,14 @@
     "code-review": [
       {
         "agent": "claude-code",
+        "mode": "slash"
+      },
+      {
+        "agent": "closer",
+        "mode": "auto"
+      },
+      {
+        "agent": "closer",
         "mode": "slash"
       },
       {
@@ -300,6 +352,14 @@
         "mode": "auto"
       },
       {
+        "agent": "closer",
+        "mode": "auto"
+      },
+      {
+        "agent": "closer",
+        "mode": "slash"
+      },
+      {
         "agent": "pi",
         "mode": "auto"
       },
@@ -310,6 +370,10 @@
     ],
     "confidence": [
       {
+        "agent": "closer",
+        "mode": "slash"
+      },
+      {
         "agent": "pi",
         "mode": "slash"
       }
@@ -317,6 +381,10 @@
     "create-handoff": [
       {
         "agent": "claude-code",
+        "mode": "auto"
+      },
+      {
+        "agent": "closer",
         "mode": "auto"
       },
       {
@@ -332,6 +400,14 @@
     ],
     "convention": [
       {
+        "agent": "closer",
+        "mode": "auto"
+      },
+      {
+        "agent": "closer",
+        "mode": "slash"
+      },
+      {
         "agent": "pi",
         "mode": "auto"
       },
@@ -343,6 +419,14 @@
     "declutter": [
       {
         "agent": "claude-code",
+        "mode": "slash"
+      },
+      {
+        "agent": "closer",
+        "mode": "auto"
+      },
+      {
+        "agent": "closer",
         "mode": "slash"
       },
       {
@@ -360,6 +444,10 @@
         "mode": "auto"
       },
       {
+        "agent": "closer",
+        "mode": "auto"
+      },
+      {
         "agent": "pi",
         "mode": "auto"
       }
@@ -370,6 +458,10 @@
         "mode": "auto"
       },
       {
+        "agent": "closer",
+        "mode": "auto"
+      },
+      {
         "agent": "pi",
         "mode": "auto"
       }
@@ -377,6 +469,10 @@
     "instruction-ownership": [
       {
         "agent": "claude-code",
+        "mode": "always"
+      },
+      {
+        "agent": "closer",
         "mode": "always"
       },
       {
@@ -398,6 +494,10 @@
         "mode": "slash"
       },
       {
+        "agent": "closer",
+        "mode": "slash"
+      },
+      {
         "agent": "pi",
         "mode": "slash"
       }
@@ -405,6 +505,14 @@
     "ponytail": [
       {
         "agent": "claude-code",
+        "mode": "slash"
+      },
+      {
+        "agent": "closer",
+        "mode": "auto"
+      },
+      {
+        "agent": "closer",
         "mode": "slash"
       },
       {
@@ -430,6 +538,10 @@
         "mode": "slash"
       },
       {
+        "agent": "closer",
+        "mode": "slash"
+      },
+      {
         "agent": "pi",
         "mode": "slash"
       }
@@ -440,6 +552,10 @@
         "mode": "auto"
       },
       {
+        "agent": "closer",
+        "mode": "auto"
+      },
+      {
         "agent": "pi",
         "mode": "auto"
       }
@@ -447,6 +563,10 @@
     "retro": [
       {
         "agent": "claude-code",
+        "mode": "slash"
+      },
+      {
+        "agent": "closer",
         "mode": "slash"
       },
       {
@@ -470,6 +590,10 @@
         "mode": "always"
       },
       {
+        "agent": "closer",
+        "mode": "always"
+      },
+      {
         "agent": "copilot",
         "mode": "always"
       },
@@ -485,6 +609,14 @@
     "supervise": [
       {
         "agent": "claude-code",
+        "mode": "slash"
+      },
+      {
+        "agent": "closer",
+        "mode": "auto"
+      },
+      {
+        "agent": "closer",
         "mode": "slash"
       },
       {
