@@ -32,7 +32,7 @@ This section used to live in the `instruction-ownership` always-channel body. It
 
 ## Agent model pins
 
-A bundled agent may pin a model **tier** (`deepseek-flash`, `haiku`, `sonnet`) and never a full id, declared per target — an alias is only meaningful against the catalogue that harness resolves against. Pin only retrieval agents; anything that synthesizes or reviews inherits the session model so the orchestrator can escalate it per call (ADR 0010).
+Pin retrieval agents only, by target alias, never full id (ADR 0010). pi's `deepseek-flash` selects a DeepSeek family, not a cross-provider tier; without a catalogue match it falls back to the session model with a warning per spawn. Claude Code has intrinsic tier aliases (`haiku`, `sonnet`). A pin removes per-call escalation, so synthesis and review inherit the session model.
 
 ## Rules every session loads
 
@@ -75,7 +75,7 @@ One path per (mode, scope), resolved by each bridge in `src/bridges/<harness>/pa
 | mode | pi | claude-code | opencode | copilot | closer |
 |---|---|---|---|---|---|
 | `slash` | `~/.pi/agent/prompts/<slug>.md` | `~/.claude/commands/<slug>.md` | `~/.config/opencode/commands/<slug>.md` | `~/.skillset/copilot/prompts/<slug>.prompt.md` | `${XDG_CONFIG_HOME:-~/.config}/closer/prompts/<slug>.md` |
-| `auto` | `~/.pi/agent/skills/<name>/SKILL.md` | `~/.claude/skills/<name>/SKILL.md` | `~/.config/opencode/skills/<name>/SKILL.md` | — (degrades to `always`) | `${XDG_CONFIG_HOME:-~/.config}/closer/skills/<name>/SKILL.md` |
+| `auto` | `~/.pi/agent/skills/<name>/SKILL.md` | `~/.claude/skills/<name>/SKILL.md` | `~/.config/opencode/skills/<name>/SKILL.md` | — (unsupported) | `${XDG_CONFIG_HOME:-~/.config}/closer/skills/<name>/SKILL.md` |
 | `always` | `~/.pi/agent/APPEND_SYSTEM.md` | `~/.claude/settings.json` + `~/.claude/skills/<name>/SKILL.md` | `~/.config/opencode/AGENTS.md` | `~/.skillset/copilot/copilot-instructions.md` | `${XDG_CONFIG_HOME:-~/.config}/closer/AGENTS.md` (global only) |
 | `context` | `~/.pi/agent/AGENTS.md` | — | — | — | — (local only: `<root>/AGENTS.md`) |
 | agent | `~/.pi/agent/agents/<name>.md` | `~/.claude/agents/<name>.md` | — | — | — |
@@ -120,8 +120,9 @@ each path in `skillset.config.json` under `siblings.<skill>`, relative to the sk
   placeholder in a sibling is a mistake, not a feature.
 - Declared, never inferred: shipping a 400-line helper is a deliberate, reviewable statement.
 - Recorded per relative path, so an edited helper is `drifted` and an unrecorded one is `foreign`.
-- Siblings need a per-skill directory (`auto` mode). A `slash` prompt or marker block has none, and
-  the gap is reported rather than left silent — say which install is supposed to carry the tools.
+- Siblings need a per-skill directory. Bodies using `<skill dir>` declare `auto` on every target (ADR 0012).
+  Use the directory holding `SKILL.md`; slash prompts and subagents run `skillset path <skill>`.
+  Document the built-in fallback for failed lookups or missing helpers and report when it runs.
 - `assets/` keeps its distinct meaning: foreign-runtime artifacts read at install time by
   `assetPath` and landing *outside* the skill directory (a plugin, an extension, a hook).
 
@@ -129,7 +130,7 @@ each path in `skillset.config.json` under `siblings.<skill>`, relative to the sk
 
 A harness-specific frontmatter field goes under `targets.<agent>` in the skill, never at the top
 level: the renderers compose a fixed shape and forward only `targets.<agent>`, so a top-level field
-is dropped by all four targets.
+is dropped by all five targets.
 
 Each target declares what it can carry (`frontmatter.expresses`, per mode — a command and a skill
 have different vocabularies on the same harness) plus its native command names. `fieldSupport`

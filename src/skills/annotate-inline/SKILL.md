@@ -1,7 +1,7 @@
 ---
 name: annotate-inline
 version: "1.0.0"
-description: Generate CLAUDE.md files placed inline next to source code across a project, documenting architecture and patterns for AI assistants. Use when the user wants to onboard Claude to a codebase via inline CLAUDE.md files, generate per-directory guidance, document architecture in-place, or asks to "annotate inline". Prefer this over annotate-guidance when CLAUDE.md should live alongside the code rather than in a shadow tree.
+description: Document a brownfield project's architecture and patterns in per-directory CLAUDE.md files. Prefer over annotate-guidance when instructions should live alongside source code.
 slug: sk-annotate-inline
 targets:
   pi:

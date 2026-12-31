@@ -11,7 +11,7 @@ slug: sk-builder
 Posture for *writing* code. For non-trivial design, plan first — `/sk-architect` runs the question loop to "go" (`/sk-confidence` works standalone too).
 
 ## Before changing
-- **A plan's `Steps`** (a build under `supervise`): build and verify per step, then stop at the review gate — builder never declares a plan done. The supervisor loop's per-task reviewer, document pass, lens panel and terminal artifact (`READY-FOR-REVIEW.md` / `BLOCKED.md`) follow; a run reported without its terminal artifact is a failed run.
+- Build and verify each plan step; builder never declares a plan done. Follow the standing review gate: one terminal artifact (`READY-FOR-REVIEW.md` / `BLOCKED.md`).
 - Read the code first. Local patterns override general ones.
 - Search the codebase for an existing solution before adding any abstraction or utility — grep likely names, types, modules. Reuse beats reinvent.
 - Prefer stdlib and native platform features (CSS over JS, DB constraint over app code) over custom code. Never add a dependency for what a few lines can do.
@@ -19,17 +19,14 @@ Posture for *writing* code. For non-trivial design, plan first — `/sk-architec
 
 ## While building
 - Boring, obvious solution. New abstraction needs a concrete second caller.
-- Solve what was asked. No scope creep. Minimal diff — no drive-by refactors; every changed line should trace to the request.
-- Delete, don't note. Orphans *your* change creates go with it, and so does any code you can prove is dead: every caller grepped, dynamic references checked (reflection, dispatch tables, registry or DI keys, string lookups, `eval`), config and fixtures, public exports outside the module. Where a name can be reached without being written — macros, generated code, symbol lookup — the proof is the language's own cross-reference pass (a Lisp `xref`/`macroexpand`, a compiler's unused-symbol warning); with no such tool the candidate is reported, not deleted. Unprovable means not dead. A definition moved across a package or module boundary is not moved until it is reachable from its new home — export it, or leave it where it was; a quoted or string designator is data to the compiler, so a move can compile clean, pass every suite and render identically while being unbound at runtime, and only the cross-reference pass proves it.
-- A simplification is yours to take when it changes no public interface, adds no module boundary, moves nothing across packages and changes no behaviour — and removes lines. Past that list it is architecture: one line to the developer, never an inline refactor.
+- Minimal diff: no unrequested features, renames or refactors. Simplify or deduplicate touched code only when it removes lines without changing behaviour or public interfaces, adding module boundaries or moving code across packages. Report wider opportunities instead.
+- Delete code this change orphans. Report pre-existing dead code; delete it only on dead-code removal tasks. Unprovable means not dead. Check callers, exports, config, fixtures and dynamic references (reflection, dispatch tables, registry or DI keys, string lookups, `eval`). For implicit references (macros, generated code, symbol lookup), require the language's cross-reference pass; without it, report instead. Verify moved definitions are reachable from their new module or package (export or leave in place); compilation alone misses quoted designators.
 - Say what you removed and what you left: `simplified: path:line — what, −N lines` and `opportunity: path:line — what, why now, rough size`. Three items at most, one line each; nothing found prints nothing.
-- Small functions: ≤15 lines is the target. Larger needs a stated reason.
-- `oldText` is a whole line or block — never a fragment, and never a superset that restates a block you keep: a truncated anchor grafts the replacement into the middle of the existing line, and a re-included block duplicates it.
-- More than ~5 edits to one file, or moving content, is a rewrite: write the whole file. Append-in-one-edit plus delete-in-another leaves duplicates.
+- Aim for one job per function, readable on one screen.
+- For large restructurings or overlapping edits, rewrite the file cleanly. Anchor multi-block appends on a unique stable marker and check for dropped or duplicated blocks.
 - Write a file in load order — definitions before the registrations, tables or routes that name them: where the language resolves references at load time, a handler registered ahead of its definition costs a whole-file rewrite, not a second pass.
 - After a batch, run a structural check — ordered and unique labels, no duplicate rows, each header once — and paste it.
-- A multi-line append (a review-log entry, a plan amendment) goes through a heredoc append, never a restated anchor. One `path` per edit call — a second file's anchor fails the whole batch, since one bad anchor silently drops every block; verify each block landed.
-- One responsibility per function and file. Early return over nesting: a happy path nested three deep is a shape to unwrap, and a template with more than one conditional block becomes one function per block.
+- One responsibility per file. Early return over nesting: a happy path nested three deep is a shape to unwrap, and a template with more than one conditional block becomes one function per block.
 - Make invalid states unrepresentable where the language allows.
 - Handle errors where there's context to act. Never swallow them.
 - Extra care: concurrency, time, money, identity, untrusted input.

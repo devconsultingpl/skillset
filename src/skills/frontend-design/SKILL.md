@@ -1,7 +1,7 @@
 ---
 name: frontend-design
 version: "1.0.0"
-description: "Inject tailored visual design guidance for frontend work. Scope: web frontends (HTML/CSS/JS, React, Vue, Svelte, Astro, etc.). Aesthetic principles generalize to native/TUI but examples assume web. Use when the user asks to build a page, full layout, or new application, or explicitly wants design direction. SKIP for single-component requests in codebases with an established style system. The skill auto-adapts: empty scan → 2-question micro-interview; established system → scan-only injection; otherwise full 7-dimension checkpoint with skip logic."
+description: Tailor visual direction for frontend builds, pages and layouts with distinctive typography, palette, motion and composition instead of generic patterns. Skip single components in established design systems.
 slug: sk-frontend-design
 targets:
   pi:

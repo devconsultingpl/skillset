@@ -1,7 +1,7 @@
 ---
 name: annotate-guidance
 version: "1.0.0"
-description: Generate architecture.md guidance files under .flow/guidance/ that document a project's architecture and patterns for AI assistants, written to a shadow tree alongside the source. Use when the user wants to onboard Claude, Cursor, or an AI agent to a codebase via the guidance system, document architecture, or asks to "annotate guidance". Prefer this over annotate-inline when the project uses the .flow/guidance/ shadow tree instead of inline CLAUDE.md files.
+description: Map a brownfield project's architecture and patterns into compact architecture.md files under .flow/guidance/. Prefer over annotate-inline when guidance belongs in a shadow tree.
 slug: sk-annotate-guidance
 targets:
   pi:

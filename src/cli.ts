@@ -6,6 +6,7 @@ import { emit } from "./commands/emit.js";
 import { init } from "./commands/init.js";
 import { install, parseAgentArg, parseModeArg } from "./commands/install.js";
 import { list } from "./commands/list.js";
+import { skillPath } from "./commands/path.js";
 import { resetCmd } from "./commands/reset.js";
 import { scanPromptCmd } from "./commands/scan-prompt.js";
 import { setMode } from "./commands/set-mode.js";
@@ -97,6 +98,19 @@ program
   .description("List bundled and installed skills.")
   .action(async () => {
     await list();
+  });
+
+program
+  .command("path")
+  .description(
+    "Print the directory of an installed auto skill (for sibling helpers and templates).",
+  )
+  .argument("<skill>", "skill name")
+  .option("--agent <agents>", 'comma-separated harness list, or "all"')
+  .action(async (skill: string, opts) => {
+    process.exitCode = await skillPath(skill, {
+      agents: opts.agent ? parseAgentArg(opts.agent) : undefined,
+    });
   });
 
 program

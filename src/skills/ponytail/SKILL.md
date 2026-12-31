@@ -1,7 +1,7 @@
 ---
 name: ponytail
 version: "0.1.0"
-description: "Lazy-senior-dev mode for what the agent builds — climb the reuse ladder, stop at the first rung that holds, never over-build (pair with /sk-caveman for how the agent talks). Argument: on (default) or off. Invoke /sk-ponytail or /sk-ponytail on to activate; /sk-ponytail off to deactivate. Suited for always mode."
+description: Lazy-senior build mode for minimal code. Climb the reuse ladder and stop at the first solution that works. Toggle with /sk-ponytail on or off.
 slug: sk-ponytail
 ---
 # ponytail
@@ -35,4 +35,4 @@ Unlike `caveman`, this one is worth installing in `always` mode: a fresh session
 
 ## Never simplify away
 
-Input validation at trust boundaries, error handling that prevents data loss, security, accessibility, anything explicitly requested. Sharpens `sk-builder`; where they disagree while active, ponytail wins.
+Input validation at trust boundaries, error handling that prevents data loss, security, accessibility, anything explicitly requested. `ponytail` bounds what gets built, never verification. Run all tests, type checks and lint required by `builder` or project conventions.

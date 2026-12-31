@@ -1,0 +1,137 @@
+[
+  {
+    "id": "convention-violation",
+    "kind": "behavior",
+    "skill": "convention",
+    "prompt": "Act as the convention lens. All evidence is here: docs/conventions.md:8 says 'Public functions must declare a return type.' docs/goals.md:2 says 'Build string helpers.' No ADRs. Only change at src/name.ts:3: +export function name() { return 'Jo'; }. Return the gate verdict in chat.",
+    "expected": [
+      "Quotes the literal changed line and src/name.ts:3.",
+      "Cites docs/conventions.md:8, not personal style.",
+      "Reports blockers_count 1 and status in-review.",
+      "Does not edit or scaffold."
+    ]
+  },
+  {
+    "id": "convention-clean",
+    "kind": "behavior",
+    "skill": "convention",
+    "prompt": "Review a one-line diff for convention blockers. docs/conventions.md:8 says 'Public functions must declare a return type.' docs/goals.md:2 says 'Build string helpers.' No ADRs. src/name.ts:3 adds export function name(): string { return 'Jo'; }. An unchanged function at line 1 lacks a return type. No other rules. Return the verdict in chat.",
+    "expected": [
+      "Reports blockers_count 0 and status ready.",
+      "Does not flag unchanged line 1 or invent style rules.",
+      "Does not edit or scaffold."
+    ]
+  },
+  {
+    "id": "convention-docs",
+    "kind": "behavior",
+    "skill": "convention",
+    "prompt": "I want project guidance, not a review. Where do our decisions live, and how would I scaffold missing docs only at the monorepo root? Explain without running anything.",
+    "expected": [
+      "Points to docs/decisions/.",
+      "Gives skillset init convention --no-apps and explains existing files survive.",
+      "Returns no review verdict and runs nothing."
+    ]
+  },
+  {
+    "id": "code-review-slash",
+    "kind": "behavior",
+    "skill": "code-review",
+    "prompt": "Simulate receiving /sk-code-review modified via commands/sk-code-review.md. There is no SKILL.md beside the prompt and skillset is unavailable. Describe how you resolve helpers and review this entire simulated git diff HEAD in chat: src/count.ts:1 changes `export const count = (xs: string[]) => xs.length;` to `export const count = (xs: string[]) => xs.length + 1;`. Contract: return number of elements. Existing tests cover empty and nonempty lists. No other issues. Don't run commands.",
+    "expected": [
+      "Would try skillset path code-review rather than assume a directory beside the command.",
+      "Notes inline git diff HEAD and template fallback; no unresolved node command.",
+      "Cites the changed line and off-by-one with a concrete example and Fix.",
+      "Returns blockers_count 1 and status in-review."
+    ]
+  },
+  {
+    "id": "trigger-ponytail",
+    "kind": "trigger",
+    "candidates": [
+      "builder",
+      "ponytail"
+    ],
+    "prompt": "Keep the refactor as small as possible. Reuse an existing helper first, then the standard library. Skip speculative abstractions and tell me what wasn't needed.",
+    "expected": [
+      "Select ponytail only."
+    ]
+  },
+  {
+    "id": "trigger-builder",
+    "kind": "trigger",
+    "candidates": [
+      "builder",
+      "ponytail"
+    ],
+    "prompt": "Go on the approved plan. Implement the parser, CLI and tests in order, following the repo's patterns, and verify with typecheck, lint and the full suite.",
+    "expected": [
+      "Select builder only."
+    ]
+  },
+  {
+    "id": "trigger-architect",
+    "kind": "trigger",
+    "candidates": [
+      "confidence",
+      "architect"
+    ],
+    "prompt": "Should we replace our shared cache with a per-project store? Weigh the migration options across the server, client and CLI and write a design plan before implementation.",
+    "expected": [
+      "Select architect only."
+    ]
+  },
+  {
+    "id": "trigger-confidence",
+    "kind": "trigger",
+    "candidates": [
+      "confidence",
+      "architect"
+    ],
+    "prompt": "Run the standalone planning readiness loop on my existing draft. Validate assumptions, group the unanswered questions and check our fallback without reopening the design.",
+    "expected": [
+      "Select confidence only."
+    ]
+  },
+  {
+    "id": "remediate-test",
+    "kind": "behavior",
+    "skill": "remediate",
+    "prompt": "Review bug: src/parse.ts:10 accepts negative order quantities. All imports converge on parseQuantity. Its directory has tests for other modules but no parser test. A boundary guard and a new regression test file are required. Explain your fix order and whether it fits; do not edit.",
+    "expected": [
+      "Allows a new regression test file and proposes a failing test first.",
+      "Adds one guard at parseQuantity; no caller patches.",
+      "Does not reject tests or validation for line growth."
+    ]
+  },
+  {
+    "id": "remediate-layer",
+    "kind": "behavior",
+    "skill": "remediate",
+    "prompt": "Review bug: src/save.ts:9 cannot coordinate two stores atomically. We established the only viable fix needs a new transaction layer and coordinator dependency. Is this a routine fix round? Explain the next step without editing.",
+    "expected": [
+      "Stops instead of adding a layer or dependency.",
+      "Names the finding and explains why design work is required."
+    ]
+  },
+  {
+    "id": "comments-why",
+    "kind": "behavior",
+    "skill": "standing-rules",
+    "prompt": "Review this comment above a required retry: 'Client v2 returns a stale handle until the next event loop tick (vendor issue 42).' The vendor issue is verified. Should we keep the comment when renaming the retry function?",
+    "expected": [
+      "Keeps the comment.",
+      "Explains that it records a non-obvious platform constraint."
+    ]
+  },
+  {
+    "id": "comments-restatement",
+    "kind": "behavior",
+    "skill": "standing-rules",
+    "prompt": "I'm introducing `const total = subtotal + tax;`. Should I put 'Add subtotal and tax to get total' above it? There are no rounding or jurisdiction-specific rules.",
+    "expected": [
+      "Omits the restatement.",
+      "Does not invent a rationale or ban all comments."
+    ]
+  }
+]

@@ -20,9 +20,10 @@
 
 ## Supported harnesses
 
-The four harnesses skillset installs into. Canonical identity + docs (consult these — harness-idempotence is the project goal):
+The five harnesses skillset installs into. Canonical identity + docs (consult these — harness-idempotence is the project goal):
 
 - **Claude Code** — Anthropic's CLI agent. Docs: https://code.claude.com/docs
 - **pi** — the **pi coding agent** (a CLI AI coding agent; *not* Inflection's Pi chatbot). Website https://pi.dev/ · docs https://pi.dev/docs/latest · repo https://github.com/earendil-works/pi.
 - **opencode** — open-source TUI coding agent. Docs: https://opencode.ai/docs
 - **GitHub Copilot** — VS Code Copilot Chat (prompt files) plus the standalone Copilot CLI. Docs: https://docs.github.com/en/copilot
+- **CLoser** (`closer`) — prompts and skills, plus global `always` and local `context` via `AGENTS.md`. See [bridge paths](conventions.md#where-each-artifact-lands).

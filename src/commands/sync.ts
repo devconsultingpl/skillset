@@ -11,6 +11,7 @@
 import { homedir } from "node:os";
 import pc from "picocolors";
 import { AGENT_BRIDGE_NAMES, BRIDGE_NAMES, bridgeFor, requireBridge } from "../bridges/index.js";
+import { anchorBodyWarning } from "../core/body-size.js";
 import { loadBundledAgent, loadBundledSkill } from "../core/bundle.js";
 import {
   type ClassifiedInstall,
@@ -26,7 +27,7 @@ import {
 import { lineDiff } from "../core/diff.js";
 import { readState, removeInstall, upsertInstall, writeState } from "../core/state.js";
 import { applyConfigToSkill } from "../core/template.js";
-import type { SkillsetState } from "../core/types.js";
+import { type SkillsetState, isAnchorMode } from "../core/types.js";
 
 export interface SyncOptions {
   dryRun?: boolean;
@@ -126,6 +127,7 @@ export async function sync(opts: SyncOptions = {}): Promise<number> {
   // a run, so the errors are collected first and the run stops before the first
   // artifact.
   const supportErrors: string[] = [];
+  const checkedAnchors = new Set<string>();
   for (const declaration of declarations) {
     const bridge = bridgeFor(declaration.agent);
     if (!bridge) {
@@ -144,6 +146,11 @@ export async function sync(opts: SyncOptions = {}): Promise<number> {
       continue;
     }
     const declared = applyConfigToSkill(await loadBundledSkill(declaration.skill));
+    if (isAnchorMode(declaration.mode) && !checkedAnchors.has(declaration.skill)) {
+      checkedAnchors.add(declaration.skill);
+      const warning = anchorBodyWarning(declaration.skill, declared.body);
+      if (warning) console.error(pc.yellow(warning));
+    }
     const modes = declaredModes(
       declarations,
       declaration.skill,

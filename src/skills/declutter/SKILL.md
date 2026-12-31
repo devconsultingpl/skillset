@@ -1,7 +1,7 @@
 ---
 name: declutter
 version: "0.1.0"
-description: Whole-codebase anti-bloat survey — hunts pre-existing dead code, duplication, and collapsible/premature abstractions, ranks the biggest maintenance wins, and applies the fixes you approve. Slash-only (/sk-declutter or /sk-declutter <area>). Run on a quiet tree, not a fresh diff (that's code-review).
+description: Survey a quiet tree, not a fresh diff, for dead code, duplication and premature abstractions. Rank maintenance wins and apply only approved fixes. Run /sk-declutter or /sk-declutter <area>.
 slug: sk-declutter
 targets:
   pi:
@@ -33,7 +33,7 @@ Whole-codebase anti-bloat survey: where has the project accreted dead code, dupl
 - **Premature / leaky abstraction** — indirection with one real caller, speculative config or flexibility nothing uses, wrappers that only forward.
 - Survey all maintained source, tests included (duplicated setup, dead helpers count). Flag obviously-dead config; leave prose docs alone.
 
-## Lens
+## Review lens
 - Bloat and maintainability first. Preserve behavior — never change what the code *does*. Note any correctness smell you trip over; don't go bug-hunting (not this skill's job).
 - "Simpler" may mean *adding* one abstraction to absorb existing duplication — but only when ≥2 real callers already exist. Never abstract speculatively (the rule `builder` follows).
 - Judge against `docs/conventions.md` if present.

@@ -31,13 +31,13 @@ Supervise a plan to a reviewable end. Method here; enforcement of what it leaves
 
 ## The loop survives `go`
 
-`go` on a plan starts the build inside this loop, never a switch to plain `builder`; a run reported "built, awaiting review" without its terminal artifact is a failed run.
+`go` starts the build inside this loop, never a switch to plain `builder`.
 
 ## Input
 
-A plan path (preferred) or a brief; read it before decomposing. Mechanical entry `/wf deliver <plan>`.
+Read the plan (preferred) or brief first. `/wf deliver <plan>` is the mechanical entry only for FLOW on pi. Direct invocation on any harness runs the loop below.
 
-No acceptance criteria → stop after one line saying so: a loop without a spec produces a diff nobody can judge. A brief becomes a plan first — `architect`'s job, not this loop's.
+No acceptance criteria → say so and stop. `architect` turns a brief into a plan first.
 
 ## Modes
 
@@ -86,7 +86,7 @@ Write each verdict to `.flow/artifacts/verdicts/<basename>__<task-id>__<round>.j
 
 **3. Document pass.** One `doc-updater` dispatch with the plan path, the changed paths and the terminal artifact's path. Never a second pass.
 
-**4. Run-scope review — not the same thing as step 2.** One dispatch per lens, an existing body, never a new one: `code-review`, `appsec-review`, `declutter`, `convention` — plus plan alignment against the input's criteria. Their blockers fold into one verdict; write each lens's review to `.flow/artifacts/reviews/<lens>__<timestamp>.md`. At most twice — the second only after corrections.
+**4. Run-scope review — not the same thing as step 2.** Dispatch `code-review`, `appsec-review`, `declutter`, `convention` plus plan alignment. When dispatching both, tell `code-review` to skip its security pass and report security as covered by `appsec-review`. Otherwise keep standalone security. Fold blockers into one verdict; write reviews to `.flow/artifacts/reviews/<lens>__<timestamp>.md`. At most twice — the second only after corrections.
 
 A lens ships as a command, not always as an auto skill: hand the child the first that exists — command, skill body, slash prompt. A guessed path is a lens that silently does not run; one that resolves nowhere is reported as not-reached.
 

@@ -47,20 +47,20 @@ skillset init convention
 
 ## Bundled skills (v0.1)
 
-- **`confidence`** — drives a question-led planning loop. Asks one question at a time until confidence ≥ 98%, writes a plan to `docs/plans/NNNN-slug.md`, waits for explicit *go* before code changes. If confidence drops below 95% mid-task, it stops and re-questions.
-- **`architect`** — plan posture for non-trivial work: orients in the project, generates design options scaled to the stakes, recommends one with risks named, and writes the plan to `docs/plans/NNNN-slug.md`. Hands off to `confidence` to drive the loop to *go*; defers building to `builder`. Lean toward `auto`/`slash` — the body loads on demand, not every session.
-- **`convention`** — points the agent at `docs/goals.md` and `docs/conventions.md` for project context. Use `skillset init convention` to scaffold the tree.
+- **`confidence`** — checks readiness: written constraints and acceptance criteria, recipes for edge cases, assumptions tested against code and a known fallback. Batches related questions, pauses affected work on broken assumptions and waits for explicit *go* before building.
+- **`architect`** — writes a light plan for clear multi-file work or a full plan for architectural decisions, tradeoffs and multiple phases. Runs the readiness loop inline; `/sk-confidence` can refine the same plan independently.
+- **`convention`** — reads project guidance or scaffolds missing docs via `skillset init convention`. As a review lens it checks changed lines against written rules and reports one blocker per violation without scaffolding.
 - **`builder`** — senior-engineer build posture for *writing* code: search before abstracting, minimal diffs, small functions, verify before done. Defers planning to `confidence`/`architect`. Lean toward `auto`/`slash` mode — the body loads cheaply on demand rather than every session.
-- **`code-review`** — read-only review of the changes on this branch (local vs `origin`'s default branch, or a path/range you name). Reviews against the governing plan's **acceptance criteria** and classifies every finding **bug** / **spec-violation** / **preference** — preferences go in a trailing section marked *not to be acted on*. Names problems, never writes solutions (a suggested fix becomes the next session's architecture without anyone deciding it should). Terminal verdict: zero bugs and zero spec violations = *done, stop reviewing*. Reports; never edits. Lean toward `auto`/`slash`.
-- **`remediate`** — the session that *fixes* what a review found, under a hard budget: no new files, no new dependencies, net line count must not increase, root cause not per-caller patch. Acts on bugs and spec violations only; preferences are listed back as ignored. A fix that won't fit the budget is a design signal — it stops and points at `architect` rather than adding a layer. Appends the round line to the plan's Review log and caps the loop at **two rounds**. `/sk-remediate`. Lean toward `slash` — it edits, so it shouldn't fire on a weak match.
-- **`declutter`** — whole-codebase anti-bloat survey: hunts *pre-existing* dead code, duplication, and collapsible abstractions, ranks the biggest maintenance wins, and applies the fixes you approve. `/sk-declutter` or `/sk-declutter <area>`. Slash-only — a whole-repo survey that then edits shouldn't fire on a weak match.
+- **`code-review`** — checks changes against the spec. Findings cite `file:line` and the literal line, explain the mechanism and give a one-sentence **Fix**, not a patch. 🔴 Critical and 🟡 Important count as blockers; 🔵 Suggestions and 💭 Discussion do not. Writes only a workflow-requested review document.
+- **`remediate`** — fixes bugs and spec violations at their root, not preferences. No new layers, dependencies or speculative files. Keep size roughly flat, excluding regression tests (new test files allowed), boundary validation and data-loss prevention. Log each round; stop after **two rounds**.
+- **`declutter`** — surveys a quiet tree for dead code, duplication and premature abstractions. Applies only approved fixes. `/sk-declutter [area]` ships as `slash` on Claude Code, pi and closer, also `auto` on pi and closer. Advisory at review gates.
 - **`appsec-review`** — deep, read-only application-security audit of the changes (or a path you name): conservative — flags a vulnerability only with a concrete exploit path, ranked Critical→Info with an OWASP/CWE category. Distinct from Claude Code's built-in `/security-review` — this is the cross-agent, exploit-path-disciplined version. Reports; never edits. Lean toward `auto`/`slash`.
 - **`commit-suggestion`** — suggests a ready-to-paste `git commit` command for the current changes, matching your repo's log style. Emits a concise one-liner and a heredoc multi-line form every run; flags multi-concern diffs and secret-file touches. Read-only — never runs git. `/sk-commit-suggest`. Lean toward `auto`/`slash`.
-- **`caveman`** — compresses your communication to terse, telegraphic style for fast iteration loops. Governs how the agent *talks*, not what it builds — pair with `ponytail` for minimal code. `/sk-caveman on` (default) or `/sk-caveman off`. Slash-only — `auto`/`always` make no sense for a manual mode switch.
-- **`ponytail`** — lazy-senior-dev mode for what the agent *builds*: a YAGNI ladder (needs to exist at all? → reuse the codebase → stdlib → native platform → installed dependency → one line → only then minimum code), root-cause bug fixes, `skipped: X, add when Y` reporting. Never simplifies away validation, error handling, security, or accessibility. Sharpens `builder`; pairs with `caveman` for terse prose. `/sk-ponytail on` (default) or `/sk-ponytail off` — or install it `always`, so fresh sessions inherit the ladder without anyone remembering to toggle it. (Unlike `caveman`, this is a build posture, not a communication switch.)
+- **`caveman`** — telegraphic communication, not shorter deliverables. Toggle `/sk-caveman on` or `/sk-caveman off`. Declared `slash` on Claude Code, pi and closer, also `auto` on pi and closer.
+- **`ponytail`** — reuse existing code, standard libraries, native features and installed dependencies before adding code. Bounds scope, never validation, safety, accessibility or `builder` verification. Toggle `/sk-ponytail on` or `/sk-ponytail off`; `always` is optional, not declared.
 - **`retro`** — end-of-session retrospective: mines the session for friction (re-derivation, repeated searches, corrections, wasted tokens) and audits the standing context for what to save, update, create, or slim. **Harness-aware** — it first works out which harness it's in (Claude Code, opencode, pi, Copilot) and audits *that* harness's surfaces (memory store, instruction files, always-loaded docs, skills, conventions, tools), in both local and global scope. Turns each finding into a concrete edit — a new/updated memory, a convention, a skill stub, tool feedback, or relocating rarely-needed detail out of always-loaded files into on-demand `docs/`. Reports first, applies on approval. Deliberately *not* token-frugal: it runs at session end, so it reads back thoroughly rather than skimming. `/sk-retro` or `/sk-retro <focus>`. Slash-only — an explicit end-of-session moment.
-- **`instruction-ownership`** — the ownership rule itself: owned content is changed in this repository and propagated with `skillset sync`, never hand-written into an installed harness directory; one provider per name per harness; and a session in any other project files `skillset suggest "…"` instead of editing. Install it `always` (pi) — it has to bind before the first edit, not after one.
-- **`standing-rules`** — commits carry no trailers, code carries no comments, a blocked command is a decision point rather than a stop (read the reason the denial printed, take the path that respects it, never stall on the step that was refused), and a turn ends only when nothing actionable remains. Install it `always` — every session inherits them without anyone remembering to toggle.
+- **`instruction-ownership`** — `always` on all five harnesses. Edit this repository's sources and propagate via `skillset sync`; use `skillset suggest "…"` from other projects. Never hand-edit installs.
+- **`standing-rules`** — nine rules for every session. Comments explain why, not what. Delete code the change orphans; report pre-existing dead code unless removal is the task. Protect secrets, draft commits without trailers and finish plans at the review gate.
 - **`context-pointer`** — the pointer block skillset renders into pi's **context file** (`AGENTS.md`) at global scope: where installed artifacts come from, and the two facts no doc carries. `context` mode, pi-only — the channel a session loads besides the system prompt.
 - **`annotate-guidance`** — generates `architecture.md` guidance under `.flow/guidance/` for a brownfield project: maps the tree with locator subagents, infers the architecture from folder shape and manifests (no content analysis), analyses each target layer with an analyzer + pattern-finder pair, and batch-writes compact files mirroring the directory structure. Prefer it over `annotate-inline` where the project keeps a shadow tree. Hidden from model selection — invoke it by name (`/skill:annotate-guidance <target-dir>` in pi).
 - **`annotate-inline`** — the same pipeline writing `CLAUDE.md` next to the code instead of into a shadow tree; prefer it when the guidance should live with the files it describes. Hidden from model selection — invoke it by name (`/skill:annotate-inline <target-dir>` in pi).
@@ -76,20 +76,19 @@ skillset init convention
 
 Build → review → fix → review → fix → … doesn't terminate on its own, and every round grows the codebase. A reviewer with no acceptance criteria is being asked an open question, so it always has an answer; a fix session with no budget fixes defensively, adding a layer rather than changing a line. These skills are shaped to close that loop:
 
-1. **Spec** — `/sk-architect` then `/sk-confidence` write `docs/plans/NNNN-slug.md` with **Acceptance criteria** (≤10 binary must / must-not lines) and a **Budget** (files, dependencies, line ceiling). Skip for trivial edits; without it the rest of the loop has no oracle.
+1. **Spec** — `/sk-architect` writes `docs/plans/NNNN-slug.md`. Light plans list expected files and ≤5 binary acceptance criteria, without a line budget. Full plans allow ≤10 criteria and add dependencies (default none), rough implementation size and design decisions. Skip trivial edits.
 2. **Build** — `/sk-builder` (+ `ponytail`). Any criterion expressible as a failing test becomes a test — tests, types, and lint are facts that hold across sessions; review findings are opinions that get re-argued every round.
-3. **Review** — `/sk-code-review` against those criteria. Findings come back classified; only **bugs** and **spec violations** are work.
+3. **Review** — `/sk-code-review` verifies findings against those criteria. When `supervise` assigns security to `appsec-review`, it asks `code-review` to skip that pass. Standalone reviews still run it; FLOW on pi (`/wf deliver`) retains its own overlapping checks.
 4. **Fix** — `/sk-remediate` with the report pasted in. Hard budget, preferences ignored, round logged to the plan.
-5. **Stop** — at *done — stop reviewing*, or at **round 2**, whichever comes first. Round 3 costs more in code volume than it returns.
+5. **Stop** — `ready` when `blockers_count` is zero, otherwise `in-review`. Stop after round 2 even if blockers remain.
 
 Every few features, run `/sk-declutter` — the loop above has no step that makes the codebase smaller, so add one deliberately.
 
-**Install profile for this loop.** Constraints must be inherited by fresh sessions, not toggled by hand:
+**Optional local profile for pi.** Include the sibling directory beside the slash install:
 
 ```sh
-skillset install builder --agent all --mode always --local
-skillset install ponytail --agent all --mode always --local
-skillset install architect confidence code-review remediate declutter --agent all --mode slash --local
+skillset install builder ponytail code-review --agent pi --mode auto --local
+skillset install architect confidence code-review remediate declutter --agent pi --mode slash --local
 ```
 
 ## Active-skill status
@@ -130,8 +129,9 @@ own, so your own text in that file is never touched. On pi the two are different
 `APPEND_SYSTEM.md` for `always`, `AGENTS.md` for `context` — and a project's `AGENTS.md` is the
 file claude-code reads too, when the project has no `CLAUDE.md` of its own.
 
-Anchor artifacts cost tokens every session. Keep bodies tight — the installer prints a warning when
-the rendered body is over **80 lines**. Override with `SKILLSET_ALWAYS_WARN_LINES=<n>`.
+Anchor artifacts cost tokens every session. `install`, `set-mode` and `sync` (including `--dry-run`)
+warn on stderr above **3000 characters** after trimming trailing whitespace. Override with
+`SKILLSET_ALWAYS_WARN_CHARS=<n>`. Sync warns once per skill; size alone never fails the command.
 
 ## Scopes
 
@@ -147,6 +147,7 @@ skillset set-mode <skill> <mode> [--agent ...] [--global|--local]
 skillset sync [--dry-run|--prune]                # reconcile every declared install to sources
 skillset update [--force|--dry-run|--skip-customized]   # re-sync every install from bundled sources
 skillset list                         # what's available + what's installed
+skillset path <skill> [--agent <agents>]  # existing auto directory for sibling lookup
 skillset init <skill>                 # scaffold a skill's templates into cwd
 skillset init project                 # scaffold this project's own declarations file
 skillset emit <skill>                 # used by SessionStart hooks; prints JSON
@@ -221,9 +222,12 @@ Siblings are copied **verbatim** beside `SKILL.md` — never rendered, so a `con
 one is a mistake rather than a substitution — recorded per relative path, and removed by
 `uninstall`. Only installs that write a per-skill directory carry them: `auto` mode on pi,
 claude-code, opencode and closer, plus claude-code's `always`, which writes a skill file beside its settings
-hook. A `slash` prompt or a marker block installs a single file into a shared directory, so a
-declared sibling cannot travel there and both `install` and `sync` say so instead of dropping it
-silently.
+hook. Slash prompts and marker blocks cannot carry siblings. A body using `<skill dir>` must
+pair each target with an `auto` install. Use the directory containing `SKILL.md` or, from a slash
+prompt or subagent, run `skillset path code-review`. It prints one existing absolute directory,
+current project before global, optionally filtered by `--agent`. No match: empty stdout, install
+hint on stderr, exit 1. If lookup or a file fails, report the fallback and use Git and the inline
+review format. Claude Code keeps `/sk-code-review` alongside the manual-only `/code-review` skill.
 
 A declared path that is not a file in `src/skills/<skill>/` is a reported error (exit 2). Each
 sibling is classified through the same six statuses as the skill file: edited → `drifted` (rewritten
@@ -352,13 +356,12 @@ For marker-block installs (`always` mode), only the bytes inside the `skillset:b
 
 ```yaml
 ---
-name: confidence
+name: example
 version: "0.1.0"
 description: Short one-liner. Drives auto-trigger.
-slug: sk-confidence       # slash command name; bundled skills use `sk-` to avoid built-in collisions
+slug: sk-example       # slash command name; bundled skills use `sk-` to avoid built-in collisions
 config:                   # optional — values substituted into body
-  start: 98
-  resume: 95
+  key: hello
 targets:                  # optional — per-agent frontmatter overrides
   claude-code:
     allowed-tools: [Read, Grep]
@@ -372,8 +375,8 @@ Use `{{key}}` to reference config values. They're substituted at install time.
 ```sh
 npm install
 npm run dev -- list           # run CLI via tsx
+npm run build                 # e2e tests execute dist/cli.js
 npm test
-npm run build
 ```
 
 ## License

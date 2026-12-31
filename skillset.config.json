@@ -192,10 +192,6 @@
         "mode": "auto"
       },
       {
-        "agent": "closer",
-        "mode": "auto"
-      },
-      {
         "agent": "pi",
         "mode": "auto"
       }
@@ -203,10 +199,6 @@
     "annotate-inline": [
       {
         "agent": "claude-code",
-        "mode": "auto"
-      },
-      {
-        "agent": "closer",
         "mode": "auto"
       },
       {
@@ -316,15 +308,15 @@
         "mode": "auto"
       },
       {
-        "agent": "closer",
-        "mode": "auto"
-      },
-      {
         "agent": "pi",
         "mode": "auto"
       }
     ],
     "code-review": [
+      {
+        "agent": "claude-code",
+        "mode": "auto"
+      },
       {
         "agent": "claude-code",
         "mode": "slash"
@@ -384,10 +376,6 @@
         "mode": "auto"
       },
       {
-        "agent": "closer",
-        "mode": "auto"
-      },
-      {
         "agent": "pi",
         "mode": "auto"
       }
@@ -444,10 +432,6 @@
         "mode": "auto"
       },
       {
-        "agent": "closer",
-        "mode": "auto"
-      },
-      {
         "agent": "pi",
         "mode": "auto"
       }
@@ -455,10 +439,6 @@
     "frontend-design": [
       {
         "agent": "claude-code",
-        "mode": "auto"
-      },
-      {
-        "agent": "closer",
         "mode": "auto"
       },
       {
@@ -549,10 +529,6 @@
     "resume-handoff": [
       {
         "agent": "claude-code",
-        "mode": "auto"
-      },
-      {
-        "agent": "closer",
         "mode": "auto"
       },
       {

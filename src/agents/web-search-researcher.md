@@ -6,6 +6,7 @@ targets:
     tools: read, grep, find, ls, ext:flow-web-tools/web_search, ext:flow-web-tools/web_fetch
     model: deepseek-flash
   claude-code:
+    model: haiku
     tools: Read, Grep, Glob, WebSearch, WebFetch
 ---
 

@@ -13,6 +13,8 @@ let sb: Sandbox;
 
 beforeEach(async () => {
   sb = await makeSandbox("skillset-sync");
+  sb.env.SKILLSET_ALWAYS_WARN_CHARS = undefined;
+  sb.env.XDG_CONFIG_HOME = join(sb.home, ".config");
 });
 
 afterEach(async () => {
@@ -39,12 +41,29 @@ describe("sync — fresh home", () => {
     expect(out.stdout).toMatch(/missing/);
     expect(await exists(statePath())).toBe(false);
     expect(await exists(piPrompt())).toBe(false);
+    expect(out.stderr).not.toMatch(/body is .* chars|no declared install of it writes/);
+  });
+
+  it.each([true, false])("warns once per oversized anchor (dry-run: %s)", (dryRun) => {
+    const env = { ...sb.env, SKILLSET_ALWAYS_WARN_CHARS: "100" };
+    const out = run(dryRun ? ["sync", "--dry-run"] : ["sync"], sb.projectRoot, env);
+    expect(out.status).toBe(0);
+    expect(out.stderr.match(/warning: standing-rules body is .* chars/g)).toHaveLength(1);
+    expect(out.stderr).not.toContain("warning: code-review body is");
+  });
+
+  it("installs declared anchors without default size warnings", () => {
+    const skills = ["standing-rules", "instruction-ownership", "context-pointer"];
+    const out = run(["install", ...skills, "--agent", "pi", "--global"], sb.projectRoot, sb.env);
+    expect(out.status).toBe(0);
+    expect(out.stderr).not.toMatch(/body is .* chars/);
   });
 
   it("installs every declared install, then reports everything in-sync", async () => {
     const first = run(["sync"], sb.projectRoot, sb.env);
     expect(first.status).toBe(0);
     expect(first.stdout).toMatch(/15 written|written/);
+    expect(first.stderr).not.toMatch(/body is .* chars/);
 
     const installed = await readInstalls();
     expect(installed.length).toBeGreaterThanOrEqual(30);
@@ -68,11 +87,7 @@ describe("sync — fresh home", () => {
 });
 
 describe("sync — drift", () => {
-  it("reports a config-substituted skill as in-sync, not drifted", async () => {
-    // `confidence` carries `config:` placeholders in its frontmatter. Install
-    // renders them; a classifier that compared the raw bundle would call the
-    // result drifted and rewrite the placeholders back (found against the real
-    // home, where this file is substituted).
+  it("reports a freshly installed confidence prompt as in-sync", () => {
     expect(
       run(["install", "confidence", "--agent", "pi", "--global"], sb.projectRoot, sb.env).status,
     ).toBe(0);

@@ -1,6 +1,6 @@
 import pc from "picocolors";
 import { requireBridge } from "../bridges/index.js";
-import { alwaysWarnLines, bodyLineCount } from "../core/body-size.js";
+import { anchorBodyWarning } from "../core/body-size.js";
 import { modesByScope, supportsScope } from "../core/bridge.js";
 import { loadBundledSkill } from "../core/bundle.js";
 import { loadDeclarations } from "../core/declarations.js";
@@ -40,15 +40,8 @@ export async function setMode(opts: SetModeOptions): Promise<void> {
   const declaredSiblings = siblings[opts.skill] ?? [];
 
   if (isAnchorMode(opts.mode)) {
-    const lines = bodyLineCount(skill.body);
-    const limit = alwaysWarnLines();
-    if (lines > limit) {
-      console.error(
-        pc.yellow(
-          `warning: ${opts.skill} body is ${lines} lines (>${limit}); anchor-mode artifacts (always, context) load every session. Consider slash/auto, or trim the body.`,
-        ),
-      );
-    }
+    const warning = anchorBodyWarning(opts.skill, skill.body);
+    if (warning) console.error(pc.yellow(warning));
   }
 
   for (const rec of matches) {

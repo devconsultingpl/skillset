@@ -6,6 +6,7 @@ targets:
     tools: grep, find, read, ls
     model: deepseek-flash
   claude-code:
+    model: haiku
     tools: Read, Grep, Glob
 ---
 

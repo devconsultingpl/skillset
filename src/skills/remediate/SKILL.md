@@ -1,7 +1,7 @@
 ---
 name: remediate
 version: "0.1.0"
-description: Fix-from-review mode — acts on a review's bugs and spec violations under a hard budget (no new files, no new dependencies, net line count must not increase), ignores preferences, and stops after two rounds. Use when pasting review findings into a fresh session.
+description: Fix review findings against the spec. Address bugs, not preferences, without new layers or dependencies. Stop after two rounds.
 slug: sk-remediate
 ---
 # remediate
@@ -16,13 +16,13 @@ Bugs and spec violations only. Read the governing plan in `docs/plans/` first �
 **Track findings individually.** Multiple bugs → each gets its own acceptance criterion (a failing test when expressible) and is verified per-finding; a finding that can't be verified is reported as unverified, never silently dropped. No governing plan → the pasted report is the checklist: findings tracked by `file:line` until fixed or explicitly deferred.
 
 ## Budget — hard
-- **No new files.**
-- **No new dependencies.**
-- **Net line count must not increase.** Deleting to pay for a fix is the intended move.
+- No new dependencies, layers, abstractions or speculative files.
+- Keep net code size roughly flat, excluding regression tests, boundary validation and error handling that prevents data loss. Prefer existing tests; a new regression test file beside them is always allowed.
 - Fix the root cause: one guard where the callers converge, not a patch per call site.
-- Match the surrounding code. No drive-by refactors, no renames, no restructuring you weren't asked for.
+- Match the surrounding code. No unrequested refactors, renames or restructuring.
+- Delete code this change orphans. Report pre-existing dead code; delete it only on dead-code removal tasks. Unprovable means not dead.
 
-A fix that won't fit the budget is **information, not an obstacle**: the design is wrong. Stop, report which finding it was and why it doesn't fit, and point at `/sk-architect`. Never add a layer to make a fix fit.
+A fix that won't fit the budget is **information, not an obstacle**. If it requires a new layer, abstraction or dependency, stop, identify the finding, explain why and point at `/sk-architect`.
 
 Never trade away: input validation at trust boundaries, error handling that prevents data loss, security, accessibility.
 

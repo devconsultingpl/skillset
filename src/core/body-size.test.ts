@@ -1,41 +1,47 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ALWAYS_WARN_LINES_DEFAULT, alwaysWarnLines, bodyLineCount } from "./body-size.js";
+import {
+  ALWAYS_WARN_CHARS_DEFAULT,
+  alwaysWarnChars,
+  anchorBodyWarning,
+  bodyCharCount,
+} from "./body-size.js";
 
-describe("bodyLineCount", () => {
-  it("counts content lines, ignoring trailing whitespace", () => {
-    expect(bodyLineCount("a\nb\nc\n")).toBe(3);
-    expect(bodyLineCount("a\nb\nc")).toBe(3);
-    expect(bodyLineCount("a\nb\nc\n\n\n")).toBe(3);
+describe("bodyCharCount", () => {
+  it("counts characters including leading and internal whitespace, not UTF-8 bytes", () => {
+    expect(bodyCharCount(" é\n\nx\t \n")).toBe(5);
   });
-  it("returns 0 for empty / whitespace-only bodies", () => {
-    expect(bodyLineCount("")).toBe(0);
-    expect(bodyLineCount("\n\n  \n")).toBe(0);
-  });
-  it("counts blank interior lines", () => {
-    expect(bodyLineCount("a\n\nb")).toBe(3);
+
+  it("returns zero for empty and whitespace-only bodies", () => {
+    expect(bodyCharCount("")).toBe(0);
+    expect(bodyCharCount("\n\n  \n")).toBe(0);
   });
 });
 
-describe("alwaysWarnLines", () => {
+describe("anchorBodyWarning", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
-  it("defaults to 80 when env is unset", () => {
-    vi.stubEnv("SKILLSET_ALWAYS_WARN_LINES", "");
-    expect(alwaysWarnLines()).toBe(ALWAYS_WARN_LINES_DEFAULT);
-    expect(ALWAYS_WARN_LINES_DEFAULT).toBe(80);
+  it.each([undefined, "", "nope", "0", "-5", "9".repeat(400)])(
+    "uses the default for absent or invalid limits (%#)",
+    (value) => {
+      vi.stubEnv("SKILLSET_ALWAYS_WARN_CHARS", value);
+      expect(alwaysWarnChars()).toBe(ALWAYS_WARN_CHARS_DEFAULT);
+      expect(ALWAYS_WARN_CHARS_DEFAULT).toBe(3000);
+    },
+  );
+
+  it("warns for a single long line but not the exact limit", () => {
+    vi.stubEnv("SKILLSET_ALWAYS_WARN_CHARS", undefined);
+    expect(anchorBodyWarning("rules", "x".repeat(3000))).toBeNull();
+    expect(anchorBodyWarning("rules", "x".repeat(3001))).toContain("3001 chars (>3000)");
   });
-  it("honors a positive env override", () => {
-    vi.stubEnv("SKILLSET_ALWAYS_WARN_LINES", "10");
-    expect(alwaysWarnLines()).toBe(10);
-  });
-  it("falls back to default on garbage / non-positive values", () => {
-    vi.stubEnv("SKILLSET_ALWAYS_WARN_LINES", "nope");
-    expect(alwaysWarnLines()).toBe(ALWAYS_WARN_LINES_DEFAULT);
-    vi.stubEnv("SKILLSET_ALWAYS_WARN_LINES", "0");
-    expect(alwaysWarnLines()).toBe(ALWAYS_WARN_LINES_DEFAULT);
-    vi.stubEnv("SKILLSET_ALWAYS_WARN_LINES", "-5");
-    expect(alwaysWarnLines()).toBe(ALWAYS_WARN_LINES_DEFAULT);
+
+  it("honors the override and reports both measured length and limit", () => {
+    vi.stubEnv("SKILLSET_ALWAYS_WARN_CHARS", "3");
+    expect(anchorBodyWarning("rules", "abc \n")).toBeNull();
+    expect(anchorBodyWarning("rules", "abcd \n")).toMatch(
+      /^warning: rules body is 4 chars \(>3\);/,
+    );
   });
 });

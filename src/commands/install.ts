@@ -1,6 +1,6 @@
 import pc from "picocolors";
 import { BRIDGE_NAMES, bridgeFor } from "../bridges/index.js";
-import { alwaysWarnLines, bodyLineCount } from "../core/body-size.js";
+import { anchorBodyWarning } from "../core/body-size.js";
 import { modesByScope, supportsScope } from "../core/bridge.js";
 import {
   listBundledAgents,
@@ -101,15 +101,8 @@ export function parseModeArg(arg: string): Mode {
 }
 
 function warnIfBodyLarge(body: string, skillName: string): void {
-  const lines = bodyLineCount(body);
-  const limit = alwaysWarnLines();
-  if (lines > limit) {
-    console.error(
-      pc.yellow(
-        `warning: ${skillName} body is ${lines} lines (>${limit}); anchor-mode artifacts (always, context) load every session. Consider slash/auto, or trim the body.`,
-      ),
-    );
-  }
+  const warning = anchorBodyWarning(skillName, body);
+  if (warning) console.error(pc.yellow(warning));
 }
 
 interface AgentInstallDeps {

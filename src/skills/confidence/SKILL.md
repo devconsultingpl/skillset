@@ -1,51 +1,39 @@
 ---
 name: confidence
 version: "0.1.0"
-description: Drive a question-led planning loop before any non-trivial work. Reach confidence ≥{{start}}% before writing code; write a plan to docs/plans and wait for explicit "go". If confidence drops below {{resume}}% mid-task, stop and re-question.
+description: Run a readiness check on a proposed change or existing plan. Resolve assumptions, batch related questions and refine the plan before an explicit go.
 slug: sk-confidence
-config:
-  start: 98
-  resume: 95
 ---
 # confidence
 
-Run the planning loop **before** any non-trivial code change.
+## Readiness loop
 
-## Loop
+1. Read code, docs and recent commits first. Resolve cheap unknowns with tools.
+2. Ask only when a wrong assumption would change the design or an action is irreversible. Recommend a default and batch related questions in one turn.
+3. Ready means constraints and acceptance criteria are written down, edge cases have stated recipes, load-bearing assumptions are checked against code and a fallback is known if the approach fails. Run targeted checks; label unverified external claims as hypotheses with a way to test each.
 
-1. State current confidence 0–100 each turn.
-2. Ask **one** question. Recommend an answer first. Never batch.
-3. Read code, docs, commits before asking — don't ask what's already written.
-4. Continue until confidence ≥ {{start}}%.
+## Plan and handoff
 
-Confidence is ≥ {{start}}% only if constraints are written down, edge cases have stated recipes, assumptions are validated against code (not memory), and you know your fallback if the next step fails.
+Refine an existing plan in place. Otherwise write `docs/plans/NNNN-<slug>.md` using the highest number including `completed/` plus one, zero-padded. `architect` owns the fuller template:
 
-## At threshold
+```
+## Goal
+## Acceptance criteria
+## Budget
+## Decisions
+## Approach
+## Steps
+## Open questions
+## Review log
+```
 
-1. Next plan number: scan `docs/plans/`, take the highest `NNNN-*.md`, increment, zero-pad to 4.
-2. Write *or update* `docs/plans/NNNN-<slug>.md` (architect may already own this file — refine it, don't clobber it):
+- Light (clear multi-file change): omit Decisions and Approach. Use ≤5 binary must/must-not lines and list expected files in Budget. No line forecast.
+- Full (architecture, tradeoffs, multiple phases or repos): ≤10 binary criteria; include options and a road not taken in Decisions. Budget lists files, new dependencies (default none) and rough implementation size.
+- Criteria are the diff checks for `code-review`. Leave Review log for one entry per round.
+- Steps open with `load builder`. End with a numbered review gate: per-task `task-reviewer` verdicts in `.flow/artifacts/verdicts/`, document pass, `code-review`, `appsec-review`, `declutter`, `convention` and plan alignment. Write exactly one worktree-root artifact: `READY-FOR-REVIEW.md` or `BLOCKED.md`.
 
-   ```
-   # NNNN — <title>
+When ready, print a 2–4 sentence summary and the plan path, then stop. No implementation without explicit `go`. Confirm misspelt or truncated approval in one line; don't assume it.
 
-   ## Goal
-   ## Acceptance criteria
-   ## Budget
-   ## Decisions
-   ## Approach
-   ## Steps
-   ## Open questions
-   ## Confidence
-   ## Review log
-   ```
+## Mid-task pause
 
-   **Acceptance criteria** — ≤10 binary must / must-not lines, each answerable yes/no by reading the diff. This is the spec `code-review` reviews against; without it review has no oracle and never terminates.
-   **Budget** — files expected to change, new dependencies (default: none), rough line ceiling.
-   **Review log** — left empty; `remediate` appends one line per round.
-
-3. Print a 2–4 sentence summary plus the plan path.
-4. **Stop. Wait for explicit "go" before any code change.**
-
-## Mid-task drop
-
-If confidence drops below {{resume}}% — surprising code, contradictory requirement, broken assumption — stop. Re-enter the loop. Update the plan; don't improvise silently.
+Surprising code, contradictory requirements or a broken assumption → pause the affected step, report and update the plan. Ask only if the fix changes scope or tradeoffs. Irreversible actions still require approval.

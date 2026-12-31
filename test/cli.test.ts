@@ -379,11 +379,11 @@ describe("cli — always-mode body-size warning", () => {
     const out = run(
       ["install", "confidence", "--agent", "claude-code", "--mode", "always", "--local"],
       sb.projectRoot,
-      { ...sb.env, SKILLSET_ALWAYS_WARN_LINES: "5" },
+      { ...sb.env, SKILLSET_ALWAYS_WARN_CHARS: "5" },
     );
     expect(out.status).toBe(0);
     expect(out.stderr).toContain("warning: confidence body is");
-    expect(out.stderr).toContain("lines (>5)");
+    expect(out.stderr).toContain("chars (>5)");
     expect(out.stderr).toContain("anchor-mode");
   });
 
@@ -391,7 +391,7 @@ describe("cli — always-mode body-size warning", () => {
     const out = run(
       ["install", "confidence", "--agent", "claude-code", "--mode", "always", "--local"],
       sb.projectRoot,
-      { ...sb.env, SKILLSET_ALWAYS_WARN_LINES: "10000" },
+      { ...sb.env, SKILLSET_ALWAYS_WARN_CHARS: "10000" },
     );
     expect(out.status).toBe(0);
     expect(out.stderr).not.toContain("warning:");
@@ -401,7 +401,7 @@ describe("cli — always-mode body-size warning", () => {
     const out = run(
       ["install", "confidence", "--agent", "claude-code", "--mode", "slash", "--local"],
       sb.projectRoot,
-      { ...sb.env, SKILLSET_ALWAYS_WARN_LINES: "1" },
+      { ...sb.env, SKILLSET_ALWAYS_WARN_CHARS: "1" },
     );
     expect(out.status).toBe(0);
     expect(out.stderr).not.toContain("warning:");
@@ -418,7 +418,7 @@ describe("cli — always-mode body-size warning", () => {
     const out = run(
       ["set-mode", "confidence", "always", "--agent", "claude-code", "--local"],
       sb.projectRoot,
-      { ...sb.env, SKILLSET_ALWAYS_WARN_LINES: "5" },
+      { ...sb.env, SKILLSET_ALWAYS_WARN_CHARS: "5" },
     );
     expect(out.status).toBe(0);
     expect(out.stderr).toContain("warning: confidence body is");
